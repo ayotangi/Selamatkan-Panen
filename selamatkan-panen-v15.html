@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Selamatkan Panen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== 1. TAMPILAN (CSS) =====
+     Gaya: papan nama pasar. Warna nila (celupan kain), kuning kunyit, hijau sirih.
+     Huruf judul tebal bergaya cap, huruf isi dipilih yang gampang dibaca. */
+
+  /* --- 1a. Warna dan dasar --- */
+  :root{
+    color-scheme:light dark;
+    --bg:#f0f2f6; --card:#ffffff; --ink:#1f2744; --muted:#5f6786; --line:#d6dae6;
+    --aksen:#2f3d73; --aksenTeks:#ffffff;
+    --kunyit:#d9a93a; --kunyitTua:#9a6f12; --fokus:#9a6f12; --tebal:#d9a93a;
+    --sirih:#2f7a63; --bata:#b24a36; --amber:#8a5d00;
+    --ok:#e3f1ea; --warn:#f8edcf; --bad:#f6e0d9;
+    --pilihBg:#2f3d73; --pilihTeks:#ffffff; --pilihSub:#e8c670;
+    --slab:"Alfa Slab One","Rockwell","Rockwell Nova",Georgia,serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#12162e; --card:#1a2040; --ink:#e6e9f8; --muted:#a0a8cc; --line:#2f3768;
+      --aksen:#d9b25a; --aksenTeks:#12162e;
+      --kunyitTua:#d9b25a; --fokus:#d9b25a; --tebal:#8a6b25;
+      --sirih:#7fd0b0; --bata:#f0a190; --amber:#e8c670;
+      --ok:#1b3a33; --warn:#3d3414; --bad:#43251f;
+      --pilihBg:#d9b25a; --pilihTeks:#12162e; --pilihSub:#3a2c00;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:16px}
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--fokus);outline-offset:2px}
+
+  /* --- 1b. Papan nama (kepala halaman) --- */
+  .papan{background:#2f3d73;color:#fff;padding:24px 20px 0;margin-bottom:16px;border-radius:6px;overflow:hidden}
+  .papan h1{margin:0 0 8px;font:400 clamp(1.8rem,8vw,2.3rem)/1.1 var(--slab)}
+  .papan p{margin:0 0 16px;max-width:36ch;color:#d0d6ef}
+  .lencana{display:inline-block;margin-bottom:22px;background:rgba(255,255,255,.14);color:#fff;border-radius:3px;padding:3px 10px;font-size:.86rem}
+  /* deretan segitiga ala tumpal, selaras dengan warna papan */
+  .tumpal{height:10px;margin:0 -20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 10L10 0L20 10Z' fill='%23ffffff' fill-opacity='.13'/%3E%3C/svg%3E") repeat-x 0 0/20px 10px}
+
+  /* --- 1c. Kotak langkah, judul, formulir --- */
+  .kotak{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:16px}
+  .kotak:focus{outline:none}
+  h2{display:flex;align-items:center;gap:12px;margin:0;font-size:1.1rem;line-height:1.2}
+  h3{font-size:1.02rem;margin:14px 0 4px}
+  .no{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:4px;background:var(--aksen);color:var(--aksenTeks);font-weight:700;font-size:.95rem}
+  input[type=search],input[type=date]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:11px 12px}
+  .kecil{color:var(--muted);font-size:.9rem;margin:4px 0}
+
+  /* --- 1d. Bagian yang bisa dibuka dan ditutup --- */
+  .lipatTombol{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit}
+  .judulLipat{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .jdl{font-weight:700;font-size:1.1rem;line-height:1.2}
+  .ringkas{font:400 .9rem/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--muted)}
+  .panah{flex:none;width:11px;height:11px;margin:-4px 4px 0 auto;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);transition:transform .25s,margin .25s}
+  [aria-expanded="true"] > .panah{transform:rotate(-135deg);margin-top:4px}
+  .lipat{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease}
+  .lipat.tutup{grid-template-rows:0fr}
+  .dalam{overflow:hidden;min-height:0;padding:0 4px;margin:0 -4px}
+  .lipat.tutup > .dalam{visibility:hidden;transition:visibility 0s .3s}
+  #cari{margin-top:14px}
+  .bantuan{margin:8px 0 2px;color:var(--muted);font-size:.9rem}
+  .linkTombol{border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;padding:0 4px}
+  .kelompok{margin-top:16px}
+  .kelompok:first-child{margin-top:12px}
+  .grupJudul{margin:0;font-size:1rem}
+  .grupTombol{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-weight:700;text-align:left}
+  .gjumlah{min-width:24px;padding:0 7px;border-radius:3px;background:var(--bg);color:var(--muted);font-size:.8rem;text-align:center}
+
+  /* --- 1e. Kartu pilihan komoditas (bentuk label karung) --- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:10px 0 4px}
+  .kartu{position:relative;display:block}
+  .kartu input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .kartu .isi{position:relative;display:flex;flex-direction:column;gap:3px;height:100%;min-height:78px;padding:13px 12px 11px;border:1px solid var(--line);border-radius:4px;background:var(--card);transition:border-color .12s,background .12s}
+  .kartu .isi::after{content:"";position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--line)}
+  .kartu:hover .isi{border-color:var(--muted)}
+  .kartu input:checked + .isi{background:var(--pilihBg);border-color:var(--pilihBg);color:var(--pilihTeks)}
+  .kartu input:checked + .isi::after{box-shadow:inset 0 0 0 2px var(--pilihSub)}
+  .kartu input:focus-visible + .isi{outline:3px solid var(--fokus);outline-offset:2px}
+  .nm{font-weight:700;line-height:1.2;padding-right:14px}
+  .tahan{font-size:.82rem;color:var(--muted)}
+  .tahan.cepat{color:var(--bata);font-weight:700}
+  .alasan{font-size:.8rem;font-weight:700;color:var(--kunyitTua)}
+  .kartu input:checked + .isi .tahan,.kartu input:checked + .isi .alasan{color:var(--pilihSub)}
+  .dipilih{margin:12px 0 8px;padding:8px 12px;border-left:3px solid var(--kunyit);background:var(--bg)}
+
+  /* --- 1f. Tombol --- */
+  .baris{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:4px;padding:6px 12px;font-weight:700;font-size:.92rem}
+  .chip[aria-pressed="true"]{background:var(--aksen);border-color:var(--aksen);color:var(--aksenTeks)}
+  .utama{width:100%;margin-top:10px;padding:15px;border:0;border-radius:4px;background:var(--aksen);color:var(--aksenTeks);font-weight:700;font-size:1.05rem}
+  .utama:active{opacity:.85}
+
+  /* --- 1g. Hasil: cap status, penggaris hari, peringatan --- */
+  .status{border-radius:6px;padding:16px}
+  .status.ok{background:var(--ok);--cap:var(--sirih);--isi:var(--sirih)}
+  .status.warn{background:var(--warn);--cap:var(--amber);--isi:#d9a93a}
+  .status.bad{background:var(--bad);--cap:var(--bata);--isi:var(--bata)}
+  .kepalaStatus{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
+  .nama{font:400 1.4rem/1.15 var(--slab)}
+  .cap{display:inline-block;padding:3px 12px;border:1.5px solid var(--cap);border-radius:99px;color:var(--cap);font-weight:700;font-size:.95rem;line-height:1.4}
+  .penggaris{position:relative;height:20px;margin:16px 0 4px;border:1px solid var(--muted);border-radius:3px;background:rgba(255,255,255,.55);overflow:hidden}
+  @media (prefers-color-scheme:dark){.penggaris{background:rgba(255,255,255,.08)}}
+  .penggaris span{position:relative;display:block;height:100%;width:0;background:var(--isi);transition:width .9s cubic-bezier(.2,.7,.2,1)}
+  .penggaris span::after{content:"";position:absolute;top:0;right:0;bottom:0;width:3px;background:var(--ink)}
+  .penggaris::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),var(--muted) calc(10% - 2px),var(--muted) 10%) bottom/100% 40% no-repeat}
+  .skala{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+  .hitung{display:flex;align-items:baseline;gap:10px;margin-top:12px}
+  .hitung b{font-size:2.2rem;line-height:1;font-weight:700}
+  .status small{display:block;margin-top:8px;font-size:.94rem}
+  .peringatan{position:relative;margin:14px 0;padding:10px 14px;border-left:4px solid var(--bata);background:var(--bad);border-radius:4px}
+  .peringatan strong{display:block}
+  .peringatan p{margin:2px 0}
+
+  /* --- 1h. Tab dan isinya --- */
+  .tabs{display:flex;gap:6px;overflow-x:auto;margin-top:18px;padding:3px}
+  .tab{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:4px;padding:8px 14px;font-weight:700;white-space:nowrap}
+  .tab[aria-selected="true"]{background:var(--aksen);border-color:var(--aksen);color:var(--aksenTeks)}
+  [role=tabpanel]{margin-top:10px;border-top:1px solid var(--line)}
+  .daftar{list-style:none;padding:0;margin:6px 0}
+  .daftar li{position:relative;padding:9px 0 9px 26px;border-bottom:1px dashed var(--line)}
+  .daftar li::before{content:"";position:absolute;left:4px;top:1.15em;width:9px;height:9px;transform:rotate(45deg);background:var(--penanda)}
+  .daftar.ok{--penanda:var(--sirih)}
+  .daftar.rusak{--penanda:var(--bata)}
+  .daftar.tips{--penanda:var(--kunyitTua)}
+  .olahan{margin:14px 0;border:1px solid var(--line);border-radius:4px;background:var(--card);overflow:hidden}
+  .olahan h4{margin:0;padding:9px 14px;background:var(--bg);color:var(--ink);font-size:1.02rem;border-bottom:1px solid var(--line)}
+  .olahan .badan{padding:12px 14px}
+  .bahan{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .bahan span{border:1.5px solid var(--line);border-radius:3px;padding:2px 9px;font-size:.85rem}
+  .langkah{counter-reset:n;list-style:none;margin:0;padding:0}
+  .langkah li{counter-increment:n;display:flex;gap:10px;padding:6px 0}
+  .langkah li::before{content:counter(n);flex:none;display:grid;place-items:center;width:24px;height:24px;margin-top:1px;border-radius:3px;background:var(--aksen);color:var(--aksenTeks);font-weight:700;font-size:.8rem}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+  }
+
+  /* ===== Hiasan tipis ===== */
+  body{background-image:radial-gradient(rgba(154,111,18,.14) 1.5px,transparent 1.5px);background-size:22px 22px}
+  .kotak{border-top:3px solid var(--kunyit)}
+  #catatan{margin-top:16px;padding:12px 14px;background:var(--warn);color:var(--ink);border:2px solid var(--kunyit);border-radius:6px;font-size:1rem;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <header class="papan">
+    <h1>Selamatkan Panen</h1>
+    <p>Biar hasil panenmu awet dan nggak kebuang, plus cara ngolahnya biar lebih laku.</p>
+    <span class="lencana" id="lencana"></span>
+    <div class="tumpal" aria-hidden="true"></div>
+  </header>
+
+  <!-- ===== 2. KERANGKA HALAMAN (HTML) ===== -->
+  <section class="kotak langkah1">
+    <h2>
+      <button type="button" class="lipatTombol" id="lipatCari" aria-expanded="true" aria-controls="isiCari">
+        <span class="no">1</span>
+        <span class="judulLipat">
+          <span class="jdl">Panenmu apa?</span>
+          <span class="ringkas" id="ringkas"></span>
+        </span>
+        <span class="panah" aria-hidden="true"></span>
+      </button>
+    </h2>
+    <div class="lipat" id="isiCari">
+      <div class="dalam">
+        <input type="search" id="cari" placeholder="Cari: cabai, lombok, keripik…" aria-label="Cari hasil panen" autocomplete="off" enterkeyhint="search">
+        <p class="bantuan" id="bantuan" aria-live="polite"></p>
+        <div id="grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="kotak langkah2">
+    <h2><span class="no">2</span> Kapan dipanen?</h2>
+    <div class="dipilih" id="dipilih"></div>
+    <input type="date" id="tanggal" aria-label="Tanggal panen">
+    <div class="baris" id="cepat" role="group" aria-label="Pilihan cepat tanggal panen"></div>
+    <p class="kecil" id="infoHari" aria-live="polite"></p>
+    <button type="button" class="utama" id="lihat">Lihat caranya</button>
+  </section>
+
+  <section class="kotak" id="hasil" hidden tabindex="-1" aria-label="Hasil panduan">
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div id="peringatanBox"></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Isi panduan"></div>
+    <div id="panel"></div>
+    <p class="kecil" id="catatan"></p>
+  </section>
+  <details class="kotak">
+    <summary><strong>Sumber</strong></summary>
+    <p class="kecil">Dipakai buat cek peringatan dan sebagian panduan. Lama simpan tiap komoditas itu perkiraan.</p>
+    <ul style="padding-left:1.2em;overflow-wrap:anywhere"><li><a href="https://www.fao.org/4/V4510E/V4510E01.htm" target="_blank" rel="noopener" style="color:inherit">FAO: singkong cepat rusak</a></li><li><a href="https://inspection.canada.ca/food-safety-for-consumers/fact-sheets/specific-products-and-risks/fruits-and-vegetables/natural-toxins/eng/1332276569292/1332276685336" target="_blank" rel="noopener" style="color:inherit">CFIA Kanada: racun alami singkong dan kentang</a></li><li><a href="https://who.int/news-room/fact-sheets/detail/natural-toxins-in-food" target="_blank" rel="noopener" style="color:inherit">WHO: kacang merah dan racun alami</a></li><li><a href="https://www.who.int/news-room/fact-sheets/detail/mycotoxins" target="_blank" rel="noopener" style="color:inherit">WHO: racun jamur (aflatoksin)</a></li><li><a href="https://acss.food.gov.uk/sites/default/files/natural-toxins-factsheet.pdf" target="_blank" rel="noopener" style="color:inherit">FSA Inggris: kentang hijau</a></li><li><a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5357571/" target="_blank" rel="noopener" style="color:inherit">Tinjauan ilmiah: belimbing dan ginjal</a></li><li><a href="https://postharvest.ucdavis.edu/node/5356" target="_blank" rel="noopener" style="color:inherit">UC Davis: suhu simpan manggis</a></li><li><a href="https://extension.illinois.edu/sites/default/files/fermentation_fill_your_pantry_final_2021.08.20_ls.pdf" target="_blank" rel="noopener" style="color:inherit">University of Illinois: takaran garam fermentasi</a></li><li><a href="https://publications.iarc.who.int/_publications/media/download/1370/dc8dee47d7103ec656f7656e60494eb8906a1d2d.pdf" target="_blank" rel="noopener" style="color:inherit">IARC: aflatoksin pada biji-bijian</a></li><li><a href="https://postharvest.ucdavis.edu/node/8006" target="_blank" rel="noopener" style="color:inherit">UC Davis: simpan semangka</a></li><li><a href="https://fns-prod.azureedge.us/sites/default/files/resource-files/Watermelon.pdf" target="_blank" rel="noopener" style="color:inherit">USDA FNS: penanganan semangka</a></li><li><a href="https://www.pratt.edu/wp-content/uploads/2022/07/cpma_fruits_and_vegetables_storage_guide-final2.pdf" target="_blank" rel="noopener" style="color:inherit">CPMA: panduan simpan buah dan sayur</a></li></ul>
+  </details>
+</main>
+
+<script>
+
+  /* ===== 3. DATA KOMODITAS =====
+     id        : kode singkat (huruf kecil, tanpa spasi)
+     nama      : nama yang tampil
+     kat       : pangan / sayur / buah / kebun / rempah
+     maxHari   : kira-kira lama simpan wajar sejak panen (hari)
+     simpan    : cara nyimpan
+     rusak     : tanda mulai rusak
+     tips      : cara biar nggak rugi
+     peringatan: (boleh dikosongkan) hal yang bahaya buat kesehatan
+     olahan    : daftar olahan (nama, bahan, langkah) */
+  var komoditas = [
+    /* ---------- PANGAN ---------- */
+    {id:"padi", nama:"Padi", kat:"pangan", maxHari:180,
+     simpan:["Jemur gabah sampai kering banget (kalau digigit keras, nggak penyok).","Masukin ke karung atau wadah tertutup rapat, taruh di atas alas kayu, di tempat kering."],
+     rusak:["Baunya apek","Ada jamurnya","Ada kutu atau bubuk-bubuk kecil"],
+     tips:["Jemur di tempat bersih, balik tiap beberapa jam biar keringnya rata.","Jangan simpan gabah yang masih lembap, nanti cepat berjamur.","Lagi musim hujan? Jemur di lantai jemur beratap plastik bening, atau di tempat teduh yang berangin."],
+     peringatan:["Gabah atau beras yang berjamur bisa mengandung racun jamur (aflatoksin) yang berbahaya buat hati. Racunnya nggak hilang walau dicuci atau dimasak. Jangan dimakan, dijual, atau dikasih ke ternak."],
+     olahan:[
+       {nama:"Beras", bahan:"Gabah kering",
+        langkah:["Pastiin gabahnya bener-bener kering.","Giling di tempat penggilingan.","Pisahin beras dari sekam dan dedak, simpan di wadah tertutup."]},
+       {nama:"Tepung beras", bahan:"Beras",
+        langkah:["Cuci beras, rendam 2–3 jam, tiriskan.","Angin-anginin atau jemur sampai agak kering.","Giling halus terus ayak, simpan di tempat kering."]}
+     ]},
+    {id:"jagung", nama:"Jagung", kat:"pangan", maxHari:120,
+     simpan:["Jemur sampai butirnya keras dan kering.","Simpan di karung atau wadah tertutup, di tempat kering.","Jangan taruh langsung di lantai, kasih alas."],
+     rusak:["Ada jamurnya","Baunya apek","Ada kutu"],
+     tips:["Jagung yang kurang kering cepat berjamur, jadi keringin sampai bener-bener kering.","Cek wadahnya tiap beberapa minggu.","Hujan terus? Jemur di tempat tertutup yang berangin."],
+     peringatan:["Jagung berjamur bisa ngandung aflatoksin. Jangan dimakan, jangan dijual, jangan dikasih ke ternak."],
+     olahan:[
+       {nama:"Marning jagung", bahan:"Jagung, bawang putih, garam",
+        langkah:["Rebus jagung bareng bawang putih dan garam sampai agak empuk.","Tiriskan, terus jemur sampai kering.","Goreng sampai mekar, tiriskan.","Kemas di wadah kedap udara."]},
+       {nama:"Tepung jagung", bahan:"Jagung kering",
+        langkah:["Pastiin jagungnya kering banget.","Giling halus.","Ayak, simpan di wadah kering dan tertutup rapat."]}
+     ]},
+    {id:"kedelai", nama:"Kedelai", kat:"pangan", maxHari:180,
+     simpan:["Jemur sampai kering dan keras.","Simpan di wadah tertutup rapat, di tempat sejuk dan kering."],
+     rusak:["Ada jamurnya","Baunya apek","Ada lubang bekas kutu"],
+     tips:["Pilih dan buang biji yang rusak sebelum disimpan.","Cek wadahnya tiap beberapa minggu."],
+     peringatan:["Biji yang berjamur bisa ngandung aflatoksin. Buang aja, jangan dipakai bikin tempe atau susu kedelai."],
+     olahan:[
+       {nama:"Tempe", bahan:"Kedelai, ragi tempe",
+        langkah:["Cuci, rendam 8–12 jam, kupas kulitnya.","Rebus sekitar 30 menit, tiriskan, dinginin sampai kering.","Taburi ragi tempe, aduk rata, bungkus plastik atau daun yang dilubangi kecil-kecil.","Diamkan 1–2 hari di suhu ruang sampai ketutup jamur putih."]},
+       {nama:"Susu kedelai", bahan:"Kedelai, air, gula",
+        langkah:["Rendam kedelai semalaman, kupas kulitnya.","Blender sama air, terus saring.","Rebus sambil diaduk 15–20 menit, kasih gula, dinginin."]}
+     ]},
+    {id:"kacangtanah", nama:"Kacang tanah", kat:"pangan", maxHari:180,
+     simpan:["Jemur polongnya sampai kering, sampai bunyinya kerincing kalau digoyang.","Simpan masih dalam kulit polong, itu lebih awet.","Taruh di karung atau wadah tertutup, di tempat kering dan berangin."],
+     rusak:["Ada jamurnya","Baunya apek atau tengik","Isinya keriput atau berlubang"],
+     tips:["Jemur sesegera mungkin setelah dicabut, jangan numpuk dalam keadaan basah.","Pilih biji yang keriput, pecah, atau berjamur, lalu buang.","Cek wadahnya rutin, apalagi musim hujan."],
+     peringatan:["Kacang tanah berjamur bisa ngandung aflatoksin, racun yang bahaya buat hati. Jangan dimakan, jangan dijual, jangan dikasih ke ternak."],
+     olahan:[
+       {nama:"Kacang sangrai", bahan:"Kacang tanah kering, garam",
+        langkah:["Pilih kacang yang bagus, buang yang berjamur.","Sangrai di wajan kering api kecil sambil terus diaduk sampai harum.","Dinginin, taburi garam tipis.","Simpan di toples kedap udara."]},
+       {nama:"Selai kacang", bahan:"Kacang sangrai, sedikit minyak, garam, gula",
+        langkah:["Kupas kulit ari kacang sangrai.","Blender sampai halus, tambah sedikit minyak biar licin.","Kasih garam dan gula secukupnya.","Masukin ke botol bersih, simpan di tempat sejuk."]}
+     ]},
+    {id:"kacanghijau", nama:"Kacang hijau", kat:"pangan", maxHari:180,
+     simpan:["Jemur polong sampai kering, lalu lepas bijinya dari kulit.","Jemur lagi bijinya sampai keras.","Simpan di wadah tertutup rapat, di tempat kering."],
+     rusak:["Ada jamurnya","Baunya apek","Ada lubang bekas kutu"],
+     tips:["Kacang hijau gampang diserang kutu, jadi cek wadahnya tiap beberapa minggu.","Pilih biji yang rusak sebelum disimpan."],
+     olahan:[
+       {nama:"Tauge (kecambah)", bahan:"Kacang hijau, air bersih",
+        langkah:["Rendam kacang hijau semalaman.","Tiriskan, taruh di wadah berlubang dan alasi kain basah.","Tutup biar gelap, siram air bersih 2 kali sehari.","Dalam 3–4 hari tauge siap dipanen."]},
+       {nama:"Tepung kacang hijau", bahan:"Kacang hijau kering",
+        langkah:["Sangrai kacang hijau sampai harum.","Dinginin, giling halus.","Ayak, simpan di wadah kering dan kedap."]}
+     ]},
+    {id:"singkong", nama:"Singkong", kat:"pangan", maxHari:2,
+     simpan:["Secepatnya diolah, singkong cepat rusak setelah dicabut.","Kalau terpaksa nunggu, kupas dulu terus rendam di air bersih.","Jangan numpuk lama di tempat panas."],
+     rusak:["Ada garis atau bintik biru kehitaman di dalamnya","Baunya asam","Lembek"],
+     tips:["Jual atau olah dalam 1–2 hari.","Diolah jadi makanan awet bikin harganya naik."],
+     peringatan:["Singkong, apalagi yang rasanya pahit, ngandung sianida. Jangan dimakan mentah. Kupas lalu masak sampai bener-bener matang."],
+     olahan:[
+       {nama:"Keripik singkong", bahan:"Singkong, garam, minyak",
+        langkah:["Kupas dan cuci.","Iris tipis, rendam air garam, tiriskan.","Goreng sampai renyah, tiriskan.","Kasih bumbu, kemas di wadah kedap udara."]},
+       {nama:"Tape singkong", bahan:"Singkong, ragi tape",
+        langkah:["Kupas, potong-potong, kukus sampai empuk.","Dinginin sampai suam-suam kuku, taburi ragi tape tipis dan rata.","Taruh di wadah, tutup rapat, diamkan 2–3 hari."]}
+     ]},
+    {id:"ubi", nama:"Ubi jalar", kat:"pangan", maxHari:30,
+     simpan:["Setelah digali, angin-anginin dulu di tempat teduh beberapa hari.","Simpan di tempat teduh, kering, dan berangin.","Jangan masukin kulkas."],
+     rusak:["Lunak","Ada bercak hitam","Rasanya pahit atau baunya nggak enak"],
+     tips:["Gali pelan-pelan biar umbinya nggak luka.","Umbi yang luka diolah duluan, jangan disimpan."],
+     olahan:[
+       {nama:"Keripik ubi", bahan:"Ubi jalar, minyak, garam",
+        langkah:["Kupas dan iris tipis.","Goreng sampai renyah, tiriskan.","Kasih bumbu, kemas di wadah kedap udara."]},
+       {nama:"Tepung ubi", bahan:"Ubi jalar",
+        langkah:["Kupas dan iris tipis.","Jemur sampai kering.","Giling dan ayak.","Simpan di wadah kedap udara."]}
+     ]},
+    {id:"kentang", nama:"Kentang", kat:"pangan", maxHari:60,
+     simpan:["Biarkan kering dan teduh beberapa hari dulu setelah digali.","Simpan di tempat gelap, sejuk, dan berangin.","Jangan masukin kulkas, nanti rasanya jadi manis dan kurang enak."],
+     rusak:["Kulitnya jadi hijau","Bertunas panjang","Lunak, berair, atau berbau busuk"],
+     tips:["Jauhkan dari cahaya biar nggak berubah hijau.","Pisahin umbi yang luka atau busuk biar nggak nular.","Jangan simpan dekat bawang, keduanya lebih cepat rusak."],
+     peringatan:["Kentang yang hijau atau bertunas ngandung racun (solanin). Buang bagian hijau dan tunasnya. Kalau hijaunya banyak, buang aja seluruhnya."],
+     olahan:[
+       {nama:"Keripik kentang", bahan:"Kentang, garam, minyak",
+        langkah:["Kupas dan cuci, iris setipis mungkin.","Rendam air garam 10 menit, tiriskan dan lap sampai kering.","Goreng sampai renyah, tiriskan.","Kasih bumbu, kemas di wadah kedap udara."]},
+       {nama:"Tepung kentang", bahan:"Kentang",
+        langkah:["Kupas, iris tipis, buang bagian hijau.","Jemur sampai kering.","Giling halus dan ayak.","Simpan di wadah kering dan tertutup."]}
+     ]},
+
+    /* ---------- SAYUR DAN BUMBU ---------- */
+    {id:"cabai", nama:"Cabai", kat:"sayur", maxHari:4,
+     simpan:["Petik sekalian sama tangkainya, jangan dicuci dulu.","Taruh di tempat sejuk, kering, dan berangin, jangan ditumpuk tebal.","Mau lebih lama? Simpan di kulkas dalam wadah yang dikasih lubang udara."],
+     rusak:["Kulitnya keriput atau lembek","Ada bercak hitam","Berair dan bau"],
+     tips:["Pisahin cabai yang busuk biar nggak nular.","Petik pas lagi kering, jangan pas hujan.","Hujan terus? Keringin di tempat tertutup yang berangin atau pakai alat pengering."],
+     olahan:[
+       {nama:"Cabai kering", bahan:"Cabai segar yang sehat",
+        langkah:["Cuci, lalu tiriskan sampai bener-bener kering.","Jemur 3–5 hari di tempat bersih, pakai alas dan tutup kain kasa.","Udah jadi kalau kering dan gampang patah.","Simpan di toples kedap udara."]},
+       {nama:"Sambal giling", bahan:"Cabai, bawang, garam, sedikit gula",
+        langkah:["Cuci cabai, kukus atau rebus sebentar.","Giling bareng bumbunya.","Tumis pakai sedikit minyak sampai matang.","Dinginin, masukin botol bersih, simpan di kulkas."]}
+     ]},
+    {id:"bawangmerah", nama:"Bawang merah", kat:"sayur", maxHari:60,
+     simpan:["Angin-anginin dulu di tempat teduh beberapa hari sampai kulitnya kering dan daunnya layu.","Ikat per rumpun, gantung di tempat kering dan berangin.","Atau taruh di keranjang berlubang, jangan ditumpuk tinggi."],
+     rusak:["Lunak atau berair","Bertunas","Ada jamur atau bau busuk"],
+     tips:["Panen pas daunnya udah rebah sekitar 70–80%.","Jangan dicuci sebelum disimpan.","Buang umbi yang luka atau busuk biar nggak nular.","Pas musim hujan, lebih sering dicek."],
+     olahan:[
+       {nama:"Bawang goreng", bahan:"Bawang merah, minyak, sedikit garam",
+        langkah:["Kupas dan iris tipis-tipis rata.","Jemur sebentar atau lap sampai agak kering.","Goreng pakai api kecil sambil diaduk sampai keemasan.","Angkat, tiriskan, dinginin, simpan di toples kedap udara."]},
+       {nama:"Bawang merah kering iris", bahan:"Bawang merah",
+        langkah:["Kupas dan iris tipis.","Jemur 2–3 hari di tempat bersih, ditutup kain kasa, sampai kering dan renyah.","Simpan di toples kedap udara."]}
+     ]},
+    {id:"tomat", nama:"Tomat", kat:"sayur", maxHari:7,
+     simpan:["Simpan di suhu ruang, tempat sejuk dan teduh, jangan kena matahari langsung.","Susun satu lapis, tangkainya menghadap ke bawah.","Yang udah matang pisahin dari yang masih hijau."],
+     rusak:["Kulitnya keriput","Lunak dan berair","Ada bercak hitam atau jamur"],
+     tips:["Kalau mau dikirim jauh, panen pas mulai berubah warna.","Pilih yang lecet atau pecah, olah duluan.","Tomat yang udah terlalu matang langsung jadikan saus."],
+     olahan:[
+       {nama:"Saus tomat", bahan:"Tomat, bawang putih, gula, garam",
+        langkah:["Cuci tomat, rebus sebentar, kupas kulitnya.","Blender bareng bawang putih.","Masak sambil diaduk, kasih gula dan garam, sampai kental.","Masukin botol bersih selagi panas, simpan di kulkas."]},
+       {nama:"Tomat kering", bahan:"Tomat, garam",
+        langkah:["Belah tomat jadi dua atau empat, buang bijinya.","Taburi sedikit garam.","Jemur 2–4 hari di tempat bersih dan ditutup kain kasa sampai kering dan lentur.","Simpan di wadah kedap udara."]}
+     ]},
+
+    /* ---------- BUAH ---------- */
+    {id:"pisang", nama:"Pisang", kat:"buah", maxHari:5,
+     simpan:["Simpan di suhu ruang, digantung atau disusun satu lapis.","Pisahin sisirnya biar matangnya nggak barengan.","Jauhin dari buah lain yang udah terlalu matang."],
+     rusak:["Kulitnya hitam dan lembek","Berair","Baunya mulai kayak fermentasi"],
+     tips:["Kalau mau dikirim jauh, panen pas masih hijau tua, nanti diperam.","Pisang yang terlalu matang buruan diolah sebelum busuk."],
+     olahan:[
+       {nama:"Keripik pisang", bahan:"Pisang mentah, garam, minyak",
+        langkah:["Kupas dan iris tipis.","Rendam air garam, tiriskan.","Goreng sampai renyah, tiriskan.","Kemas di wadah kedap udara."]},
+       {nama:"Sale pisang", bahan:"Pisang matang",
+        langkah:["Kupas dan belah memanjang.","Jemur beberapa hari di tempat bersih sampai kering dan agak lengket.","Simpan di wadah tertutup."]}
+     ]},
+    {id:"mangga", nama:"Mangga", kat:"buah", maxHari:6,
+     simpan:["Simpan di suhu ruang sampai matang.","Susun satu lapis, jangan ditumpuk."],
+     rusak:["Kulitnya banyak bintik hitam","Lembek dan berair","Baunya kayak fermentasi"],
+     tips:["Panen pas udah tua, terus diperam.","Mangga yang terlalu matang buruan diolah."],
+     olahan:[
+       {nama:"Manisan mangga", bahan:"Mangga mengkal, gula, garam",
+        langkah:["Kupas dan iris, rendam air garam 15 menit, tiriskan.","Rebus bareng gula dan sedikit air sampai meresap.","Dinginin, simpan di wadah tertutup di kulkas."]},
+       {nama:"Mangga kering", bahan:"Mangga matang",
+        langkah:["Kupas dan iris tipis.","Jemur 2–3 hari sampai kering dan lentur.","Simpan di wadah kedap."]}
+     ]},
+    {id:"nanas", nama:"Nanas", kat:"buah", maxHari:6,
+     simpan:["Simpan utuh di suhu ruang, tempat sejuk dan teduh.","Jangan ditumpuk, taruh berdiri atau berjajar.","Kalau udah dipotong, simpan di wadah tertutup di kulkas dan habiskan dalam 2–3 hari."],
+     rusak:["Kulitnya lunak dan berair","Baunya terlalu asam atau kayak fermentasi","Ada jamur di pangkal atau mata nanas"],
+     tips:["Panen pas warna kulitnya mulai menguning dari bawah.","Jangan sampai ada yang lecet, bagian lecet lebih cepat busuk.","Yang udah terlalu matang buruan diolah jadi selai."],
+     olahan:[
+       {nama:"Selai nanas", bahan:"Nanas, gula, sedikit air jeruk nipis",
+        langkah:["Kupas, buang matanya, parut atau cincang halus.","Masak bareng gula sambil diaduk terus pakai api kecil.","Kasih sedikit air jeruk nipis, masak sampai kental.","Masukin botol bersih selagi panas, tutup rapat."]},
+       {nama:"Nanas kering", bahan:"Nanas",
+        langkah:["Kupas, iris tipis.","Jemur 2–3 hari di tempat bersih, ditutup kain kasa, sampai kering dan lentur.","Simpan di wadah kedap udara."]}
+     ]},
+    {id:"pepaya", nama:"Pepaya", kat:"buah", maxHari:5,
+     simpan:["Simpan di suhu ruang sampai matang.","Susun satu lapis, jangan ditumpuk.","Kalau udah matang dan mau ditahan, masukin kulkas."],
+     rusak:["Kulitnya banyak bercak hitam","Lembek dan berair","Baunya kayak fermentasi"],
+     tips:["Panen pas kulitnya mulai ada semburat kuning.","Jangan sampai lecet, cepat busuk.","Yang udah terlalu matang buruan diolah."],
+     olahan:[
+       {nama:"Manisan pepaya", bahan:"Pepaya mengkal, gula, garam",
+        langkah:["Kupas, buang bijinya, iris.","Rendam air garam 15 menit, tiriskan.","Rebus bareng gula sampai meresap dan agak kental.","Dinginin, simpan di wadah tertutup di kulkas."]},
+       {nama:"Selai pepaya", bahan:"Pepaya matang, gula, air jeruk nipis",
+        langkah:["Kupas, buang biji, haluskan.","Masak bareng gula sambil diaduk terus.","Kasih air jeruk nipis, masak sampai kental.","Masukin botol bersih selagi panas."]}
+     ]},
+    {id:"durian", nama:"Durian", kat:"buah", maxHari:3,
+     simpan:["Simpan di tempat teduh dan sejuk, jangan kena hujan.","Kalau udah dibelah, pisahin daging dari bijinya dan simpan di wadah tertutup di kulkas.","Dagingnya bisa dibekuin kalau nggak habis."],
+     rusak:["Kulitnya retak dan baunya menyengat banget berubah asam","Dagingnya berair dan lembek","Ada jamur atau rasanya pahit"],
+     tips:["Durian yang jatuh sendiri biasanya paling matang, buruan dijual atau dimakan.","Jual atau olah dalam 1–3 hari.","Daging yang udah dibekuin bisa dijual lebih jauh."],
+     olahan:[
+       {nama:"Lempok durian", bahan:"Daging durian, gula",
+        langkah:["Pisahin daging durian dari bijinya.","Masak daging bareng gula pakai api kecil sambil terus diaduk.","Aduk sampai kental dan nggak lengket di wajan.","Dinginin, cetak atau bungkus, simpan di tempat kering."]},
+       {nama:"Durian beku", bahan:"Daging durian",
+        langkah:["Pisahin daging dari bijinya.","Taruh di wadah atau plastik kedap, jangan terlalu penuh.","Masukin freezer.","Cairkan perlahan di kulkas sebelum dimakan."]}
+     ]},
+    {id:"rambutan", nama:"Rambutan", kat:"buah", maxHari:4,
+     simpan:["Simpan di tempat sejuk dan teduh, jangan ditumpuk tinggi.","Biarkan sama tangkainya.","Mau lebih lama? Simpan di kulkas dalam wadah berlubang."],
+     rusak:["Kulitnya menghitam dan kering","Dagingnya lembek dan berair","Baunya asam atau ada jamur"],
+     tips:["Petik pas warnanya udah merah rata.","Rambutan cepat menghitam, jadi buruan dijual.","Jangan dicuci sebelum disimpan."],
+     olahan:[
+       {nama:"Manisan rambutan", bahan:"Rambutan, gula",
+        langkah:["Kupas dan keluarkan bijinya.","Rebus gula sama sedikit air sampai jadi sirup.","Masukin daging rambutan, masak sebentar.","Dinginin, simpan di wadah tertutup di kulkas."]},
+       {nama:"Rambutan beku", bahan:"Rambutan",
+        langkah:["Kupas dan keluarkan bijinya.","Tata di nampan, bekuin dulu 1–2 jam.","Pindahin ke wadah kedap, simpan di freezer."]}
+     ]},
+    {id:"salak", nama:"Salak", kat:"buah", maxHari:10,
+     simpan:["Simpan di tempat sejuk dan kering, jangan kena hujan.","Susun satu lapis atau di keranjang berlubang.","Jangan dikupas sampai mau dimakan."],
+     rusak:["Kulitnya keriput","Dagingnya lembek dan berair","Baunya asam atau ada jamur"],
+     tips:["Panen pas kulitnya udah cokelat tua dan durinya gampang rontok.","Pilih yang lecet, olah duluan.","Salak yang udah terlalu matang jadikan manisan."],
+     olahan:[
+       {nama:"Manisan salak", bahan:"Salak, gula, garam",
+        langkah:["Kupas dan keluarkan bijinya, belah daging buahnya.","Rendam air garam 10 menit, tiriskan.","Rebus bareng gula dan sedikit air sampai meresap.","Dinginin, simpan di wadah tertutup di kulkas."]},
+       {nama:"Sirup salak", bahan:"Salak, gula, air",
+        langkah:["Kupas dan buang bijinya.","Rebus daging salak sama air dan gula.","Saring, masak lagi sebentar sampai agak kental.","Dinginin, masukin botol bersih, simpan di kulkas."]}
+     ]},
+
+    /* ---------- KEBUN ---------- */
+    {id:"tebu", nama:"Tebu", kat:"kebun", maxHari:2,
+     simpan:["Secepatnya digiling, idealnya 1–2 hari setelah ditebang.","Kalau nunggu, taruh di tempat teduh, jangan ditumpuk tinggi dan jangan kena hujan."],
+     rusak:["Batangnya mengering dan keriput","Baunya asam atau kayak fermentasi","Getahnya lengket dan bau"],
+     tips:["Tebang batang yang udah tua dan masak.","Bersihin pucuk dan daun kering sebelum diangkut.","Angkut cepat ke tempat penggilingan."],
+     olahan:[
+       {nama:"Gula merah tebu", bahan:"Batang tebu",
+        langkah:["Peras batang tebu sampai keluar niranya, saring.","Rebus nira sambil diaduk, buang busanya.","Masak sampai kental kayak pasta.","Tuang ke cetakan, dinginin sampai keras."]},
+       {nama:"Sari tebu segar", bahan:"Batang tebu",
+        langkah:["Kupas dan cuci batang tebu.","Peras sampai keluar niranya, saring.","Langsung diminum, atau simpan di kulkas dan habiskan hari itu juga."]}
+     ]},
+    {id:"kelapa", nama:"Kelapa", kat:"kebun", maxHari:30,
+     simpan:["Simpan utuh sama sabutnya di tempat teduh dan kering.","Jangan kena air hujan."],
+     rusak:["Airnya nggak kedengaran lagi kalau digoyang","Baunya busuk","Dagingnya berlendir atau berjamur"],
+     tips:["Kelapa yang udah dikupas atau diparut harus cepat diolah.","Pisahin kelapa yang busuk."],
+     olahan:[
+       {nama:"Santan", bahan:"Kelapa parut, air hangat",
+        langkah:["Parut daging kelapa.","Kasih air hangat, peras dan saring.","Pakai hari itu juga, atau bekuin."]},
+       {nama:"Serundeng", bahan:"Kelapa parut, ketumbar, bawang, gula, garam",
+        langkah:["Haluskan bumbu, campur sama kelapa parut.","Sangrai atau goreng sampai kering kecokelatan.","Dinginin, simpan di toples kedap."]}
+     ]},
+    {id:"kakao", nama:"Kakao", kat:"kebun", maxHari:180,
+     simpan:["Pastiin biji udah difermentasi dan dijemur sampai kering (bunyinya gemerisik dan gampang patah).","Simpan di karung dengan alas, di tempat kering dan berangin, jauh dari bau yang menyengat."],
+     rusak:["Ada jamurnya","Baunya asam atau kayak asap","Ada lubang bekas serangga"],
+     tips:["Fermentasi biji sekitar 4–6 hari, terus jemur beberapa hari sampai kering.","Pilih biji yang pipih, pecah, atau berjamur, lalu buang."],
+     olahan:[
+       {nama:"Pasta kakao", bahan:"Biji kakao kering",
+        langkah:["Sangrai biji pakai api kecil sambil diaduk.","Dinginin, kupas kulit arinya.","Haluskan sampai jadi pasta kental."]},
+       {nama:"Cokelat batang sederhana", bahan:"Pasta kakao, gula halus",
+        langkah:["Aduk pasta kakao sama gula halus sampai licin.","Tuang ke cetakan, dinginin sampai keras.","Bungkus rapat, simpan di tempat sejuk."]}
+     ]},
+    {id:"kopi", nama:"Kopi", kat:"kebun", maxHari:180,
+     simpan:["Pastiin biji udah kering rata.","Simpan di karung atau wadah tertutup, di tempat kering, pakai alas.","Jauhin dari bau yang menyengat karena kopi gampang nyerap bau."],
+     rusak:["Ada jamurnya","Baunya apek","Ada lubang bekas serangga"],
+     tips:["Petik buah yang udah merah.","Olah buahnya dalam 1 hari setelah dipetik.","Jemur rata dan sering dibalik."],
+     olahan:[
+       {nama:"Kopi sangrai", bahan:"Biji kopi kering yang udah dikupas",
+        langkah:["Sangrai di wajan atau mesin sambil terus diaduk sampai warnanya cokelat sesuai selera.","Angkat, dinginin cepat sambil ditiup.","Diamkan 1–2 hari, baru kemas kedap udara."]},
+       {nama:"Kopi bubuk", bahan:"Kopi sangrai",
+        langkah:["Pastiin biji sangrainya udah dingin.","Giling halus atau sesuai selera.","Kemas kedap udara, simpan di tempat sejuk."]}
+     ]},
+    {id:"cengkeh", nama:"Cengkeh", kat:"kebun", maxHari:180,
+     simpan:["Pastiin bunga udah kering sampai gampang patah.","Simpan di karung atau wadah tertutup, di tempat kering, jauh dari yang lembap."],
+     rusak:["Ada jamurnya","Aromanya hilang","Lembek dan warnanya pucat"],
+     tips:["Petik pas kuncup bunga mulai kemerahan, sebelum mekar.","Jemur beberapa hari di atas alas bersih, jangan langsung di tanah.","Sering dibalik biar keringnya rata."],
+     olahan:[
+       {nama:"Bubuk cengkeh", bahan:"Cengkeh kering",
+        langkah:["Pastiin cengkehnya kering banget.","Giling halus dan ayak.","Simpan di wadah kedap udara."]},
+       {nama:"Wedang rempah", bahan:"Cengkeh, jahe, kayu manis, gula",
+        langkah:["Rebus cengkeh, jahe, dan kayu manis pakai air.","Saring, kasih gula secukupnya.","Sajikan selagi hangat."]}
+     ]},
+
+    /* ---------- REMPAH ---------- */
+    {id:"temulawak", nama:"Temulawak", kat:"rempah", maxHari:30,
+     simpan:["Simpan rimpangnya di tempat kering, teduh, dan berangin.","Jangan dicuci sampai mau diolah."],
+     rusak:["Lunak","Ada jamurnya","Baunya busuk"],
+     tips:["Panen pas rimpangnya udah cukup tua (sekitar 9–12 bulan).","Pisahin rimpang yang luka."],
+     olahan:[
+       {nama:"Irisan kering (simplisia)", bahan:"Temulawak",
+        langkah:["Cuci bersih, iris tipis.","Jemur sambil ditutup kain tipis sampai bener-bener kering.","Simpan di wadah kedap udara."]},
+       {nama:"Minuman temulawak", bahan:"Temulawak, jahe, gula, air",
+        langkah:["Rebus irisan temulawak dan jahe pakai air.","Saring, kasih gula secukupnya.","Minum selagi hangat, atau dinginin dan simpan di kulkas."]}
+     ]},
+    {id:"jahe", nama:"Jahe", kat:"rempah", maxHari:30,
+     simpan:["Simpan di tempat kering, teduh, dan berangin.","Jangan dicuci sampai mau dipakai."],
+     rusak:["Keriput","Lembek","Ada jamurnya"],
+     tips:["Buang bagian yang berjamur secepatnya.","Pisahin rimpang yang luka."],
+     olahan:[
+       {nama:"Jahe kering (buat seduhan)", bahan:"Jahe",
+        langkah:["Cuci bersih, iris tipis.","Jemur sampai kering dan renyah.","Simpan di toples kedap."]},
+       {nama:"Sirup jahe", bahan:"Jahe, gula, air",
+        langkah:["Parut atau geprek jahe, rebus pakai air.","Saring, masak bareng gula sampai agak kental.","Dinginin, simpan di botol bersih di kulkas."]}
+     ]},
+    {id:"kunyit", nama:"Kunyit", kat:"rempah", maxHari:30,
+     simpan:["Simpan rimpangnya di tempat kering, teduh, dan berangin.","Jangan dicuci sampai mau diolah."],
+     rusak:["Lunak atau keriput","Ada jamurnya","Baunya busuk"],
+     tips:["Panen pas daunnya mulai menguning dan mengering.","Pisahin rimpang yang luka biar nggak nular."],
+     olahan:[
+       {nama:"Kunyit bubuk", bahan:"Kunyit",
+        langkah:["Cuci bersih, kupas tipis, iris tipis.","Jemur sampai kering dan gampang patah.","Giling halus dan ayak.","Simpan di wadah kedap udara."]},
+       {nama:"Kunyit asam", bahan:"Kunyit, asam jawa, gula merah, air",
+        langkah:["Parut atau geprek kunyit, rebus bareng air.","Masukin asam jawa dan gula merah.","Rebus sampai harum, saring.","Minum hangat atau dingin, simpan di kulkas."]}
+     ]},
+
+    /* ---------- TAMBAHAN: PANGAN ---------- */
+    {id:"talas", nama:"Talas", kat:"pangan", maxHari:14,
+     simpan:["Biarkan kering dan teduh sehari dua hari setelah digali.","Simpan di tempat sejuk, kering, dan berangin, jangan dicuci dulu.","Jangan ditumpuk tinggi dan jangan masukin kulkas."],
+     rusak:["Lunak atau berair","Ada bercak hitam atau jamur","Baunya asam atau busuk"],
+     tips:["Gali pelan-pelan biar umbinya nggak luka.","Umbi yang luka diolah duluan.","Pakai sarung tangan waktu ngupas, getahnya bikin gatal."],
+     peringatan:["Talas mentah bikin gatal di mulut dan tenggorokan. Jangan dimakan mentah, masak sampai bener-bener matang."],
+     olahan:[
+       {nama:"Keripik talas", bahan:"Talas, garam, minyak",
+        langkah:["Kupas pakai sarung tangan, cuci bersih.","Iris tipis, rendam air garam 15 menit, tiriskan dan lap sampai kering.","Goreng sampai renyah, tiriskan.","Kasih bumbu, kemas di wadah kedap udara."]},
+       {nama:"Tepung talas", bahan:"Talas",
+        langkah:["Kupas, iris tipis, rendam air garam biar getahnya hilang.","Kukus sebentar, tiriskan.","Jemur sampai kering dan gampang patah.","Giling halus, ayak, simpan di wadah kedap."]}
+     ]},
+    {id:"sorgum", nama:"Sorgum", kat:"pangan", maxHari:180,
+     simpan:["Jemur malai sampai bijinya keras, lalu rontokkan.","Jemur lagi bijinya sampai bener-bener kering.","Simpan di karung atau wadah tertutup rapat, di tempat kering, pakai alas."],
+     rusak:["Ada jamurnya","Baunya apek","Ada kutu atau bubuk halus"],
+     tips:["Panen pas bijinya keras dan nggak bisa dipenyet pakai kuku.","Cek wadahnya tiap beberapa minggu, apalagi musim hujan.","Buang biji yang pecah atau berjamur sebelum disimpan."],
+     peringatan:["Biji yang berjamur jangan dimakan, jangan dijual, dan jangan dikasih ke ternak."],
+     olahan:[
+       {nama:"Tepung sorgum", bahan:"Biji sorgum kering",
+        langkah:["Sosoh bijinya biar kulit arinya lepas, tampi sampai bersih.","Cuci cepat, jemur sampai kering lagi.","Giling halus dan ayak.","Simpan di wadah kedap udara."]},
+       {nama:"Nasi sorgum", bahan:"Biji sorgum yang udah disosoh, beras",
+        langkah:["Rendam sorgum semalaman, tiriskan.","Campur sama beras, perbandingannya sesuai selera.","Tanak seperti masak nasi, tambah air sedikit lebih banyak dari biasanya."]}
+     ]},
+    {id:"kacangmerah", nama:"Kacang merah", kat:"pangan", maxHari:180,
+     simpan:["Jemur polong sampai kering, lepas bijinya, lalu jemur bijinya sampai keras.","Simpan di wadah tertutup rapat, di tempat kering dan sejuk."],
+     rusak:["Ada jamurnya","Baunya apek","Ada lubang bekas kutu"],
+     tips:["Pilih biji yang keriput atau berlubang, lalu buang.","Cek wadahnya tiap beberapa minggu."],
+     peringatan:["Kacang merah mentah atau kurang matang bisa bikin sakit perut. Rendam minimal 12 jam, buang air rendamannya, lalu rebus di air baru sampai mendidih kencang minimal 10 menit dan empuk."],
+     olahan:[
+       {nama:"Sup kacang merah", bahan:"Kacang merah, bawang, garam, sayuran",
+        langkah:["Rendam kacang minimal 12 jam, buang air rendamannya.","Rebus dalam air baru sampai mendidih kencang minimal 10 menit, lanjutkan sampai empuk.","Masukin bawang tumis dan sayuran.","Beri garam secukupnya, masak sampai matang."]},
+       {nama:"Bubur kacang merah", bahan:"Kacang merah, gula, santan",
+        langkah:["Rendam kacang minimal 12 jam, buang air rendamannya.","Rebus di air baru sampai mendidih kencang minimal 10 menit, lanjutkan sampai empuk banget.","Masukin gula dan sedikit garam.","Tambah santan, aduk sebentar sampai mendidih."]}
+     ]},
+
+    /* ---------- TAMBAHAN: SAYUR DAN BUMBU ---------- */
+    {id:"bawangputih", nama:"Bawang putih", kat:"sayur", maxHari:120,
+     simpan:["Angin-anginin dulu di tempat teduh sampai kulitnya kering dan daunnya layu.","Ikat per rumpun lalu gantung, atau taruh di keranjang berlubang.","Simpan di tempat kering, sejuk, dan berangin."],
+     rusak:["Lunak atau berair","Bertunas","Ada jamur atau baunya busuk"],
+     tips:["Jangan dicuci sebelum disimpan.","Buang umbi yang luka atau busuk biar nggak nular.","Jauhin dari tempat lembap."],
+     olahan:[
+       {nama:"Bawang putih goreng", bahan:"Bawang putih, minyak",
+        langkah:["Kupas dan iris tipis rata.","Lap atau jemur sebentar sampai agak kering.","Goreng pakai api kecil sambil diaduk sampai keemasan.","Angkat, tiriskan, dinginin, simpan di toples kedap udara."]},
+       {nama:"Bawang putih bubuk", bahan:"Bawang putih",
+        langkah:["Kupas dan iris tipis.","Jemur beberapa hari di tempat bersih, ditutup kain kasa, sampai kering dan renyah.","Giling halus dan ayak.","Simpan di wadah kedap udara."]}
+     ]},
+    {id:"kubis", nama:"Kubis", kat:"sayur", maxHari:7,
+     simpan:["Simpan utuh di tempat sejuk dan teduh, jangan kena hujan.","Jangan dicuci dulu, kupas daun luar yang kotor aja.","Mau lebih lama? Bungkus longgar dan simpan di kulkas."],
+     rusak:["Daunnya menguning dan layu","Ada bercak hitam atau berlendir","Baunya busuk"],
+     tips:["Panen pas krop udah padat dan keras.","Pisahin krop yang busuk biar nggak nular.","Kubis yang mulai layu buruan diolah."],
+     olahan:[
+       {nama:"Acar kubis", bahan:"Kubis, cuka, gula, garam, wortel",
+        langkah:["Iris kubis dan wortel, taburi garam, diamkan 15 menit, peras airnya.","Rebus cuka, gula, dan sedikit air sampai larut, dinginin.","Campur sayur dengan larutan cuka.","Masukin toples bersih, simpan di kulkas."]},
+       {nama:"Kubis asin (fermentasi)", bahan:"Kubis, garam",
+        langkah:["Iris tipis kubis, campur garam sekitar 2 sendok makan per 1 kg kubis.","Remas dan tekan sampai keluar air.","Masukin toples bersih, tekan biar semua terendam air garamnya.","Tutup, diamkan 3–5 hari di suhu ruang, lalu simpan di kulkas."]}
+     ]},
+    {id:"wortel", nama:"Wortel", kat:"sayur", maxHari:14,
+     simpan:["Buang daunnya biar umbinya nggak layu, jangan dicuci dulu.","Simpan di tempat sejuk, teduh, dan agak lembap.","Mau lebih lama? Taruh di kulkas dalam wadah atau plastik berlubang."],
+     rusak:["Lembek atau keriput","Ada bercak hitam atau berlendir","Baunya busuk"],
+     tips:["Panen pas umbinya udah cukup besar tapi belum berserat keras.","Pisahin wortel yang patah atau luka, olah duluan."],
+     olahan:[
+       {nama:"Keripik wortel", bahan:"Wortel, garam, minyak",
+        langkah:["Cuci, kupas, iris tipis.","Rendam air garam sebentar, tiriskan dan lap sampai kering.","Goreng sampai renyah, tiriskan.","Kemas di wadah kedap udara."]},
+       {nama:"Sari wortel", bahan:"Wortel, air, gula",
+        langkah:["Cuci, kupas, potong kecil, kukus sampai empuk.","Blender bareng air, lalu saring.","Rebus sebentar sambil dikasih gula secukupnya.","Dinginin, simpan di botol bersih di kulkas."]}
+     ]},
+    {id:"sawi", nama:"Sawi", kat:"sayur", maxHari:3,
+     simpan:["Jangan dicuci dulu, buang daun yang menguning.","Bungkus longgar pakai kertas atau kain lembap, simpan di tempat sejuk.","Mau lebih lama? Simpan di kulkas dalam wadah berlubang."],
+     rusak:["Daunnya layu dan menguning","Berlendir","Baunya busuk"],
+     tips:["Panen pagi hari pas masih sejuk.","Sawi cepat layu, jadi jual atau olah dalam 1–3 hari.","Jangan ditumpuk tinggi."],
+     olahan:[
+       {nama:"Sawi asin", bahan:"Sawi, garam, air",
+        langkah:["Cuci sawi, layukan sebentar di tempat teduh.","Remas pakai garam, masukin toples.","Tuang air garam (50 g garam per 1 liter air matang) sampai sawi terendam, tutup.","Diamkan 2–3 hari di suhu ruang sampai asam, simpan di kulkas. Buang kalau berjamur, berlendir, atau bau busuk."]},
+       {nama:"Sawi kering", bahan:"Sawi",
+        langkah:["Cuci, tiriskan sampai benar-benar kering.","Layukan, lalu jemur di tempat teduh berangin sampai kering dan renyah.","Simpan di toples kedap udara."]}
+     ]},
+    {id:"bayam", nama:"Bayam", kat:"sayur", maxHari:2,
+     simpan:["Jangan dicuci dulu, ikat longgar.","Taruh di tempat sejuk, teduh, dan jangan kena sinar matahari langsung.","Mau lebih lama? Bungkus kertas lembap, simpan di kulkas."],
+     rusak:["Daunnya layu dan menguning","Berlendir","Baunya busuk"],
+     tips:["Panen pagi hari, jual hari itu juga.","Pisahin daun yang rusak biar nggak nular.","Bayam yang mulai layu buruan diolah."],
+     olahan:[
+       {nama:"Keripik bayam", bahan:"Daun bayam, tepung beras, bumbu, minyak",
+        langkah:["Petik daun bayam yang bagus, cuci dan tiriskan sampai kering.","Buat adonan encer dari tepung beras dan bumbu.","Celup daun ke adonan, goreng sampai renyah.","Tiriskan, dinginin, kemas di wadah kedap udara."]},
+       {nama:"Bubuk bayam", bahan:"Daun bayam",
+        langkah:["Cuci, tiriskan sampai benar-benar kering.","Keringin di tempat teduh berangin sampai renyah.","Haluskan dan ayak.","Simpan di wadah kedap, campurkan ke adonan atau bubur."]}
+     ]},
+    {id:"kacangpanjang", nama:"Kacang panjang", kat:"sayur", maxHari:4,
+     simpan:["Jangan dicuci dulu, ikat per genggam.","Simpan di tempat sejuk dan teduh, jangan ditumpuk tebal.","Mau lebih lama? Simpan di kulkas dalam wadah berlubang."],
+     rusak:["Polongnya keriput dan lembek","Ada bercak hitam","Berlendir dan bau"],
+     tips:["Petik pas polongnya masih muda dan renyah.","Petik pagi atau sore, jangan siang bolong.","Polong yang mulai keriput buruan diolah."],
+     olahan:[
+       {nama:"Acar kacang panjang", bahan:"Kacang panjang, cuka, gula, garam",
+        langkah:["Potong-potong, seduh air panas sebentar, tiriskan.","Rebus cuka, gula, garam, dan sedikit air, dinginin.","Campur, masukin toples bersih.","Simpan di kulkas."]},
+       {nama:"Kacang panjang beku", bahan:"Kacang panjang",
+        langkah:["Cuci dan potong.","Rebus sebentar sekitar 2 menit, angkat, rendam air dingin.","Tiriskan sampai kering.","Masukin wadah kedap udara, simpan di freezer."]}
+     ]},
+    {id:"terong", nama:"Terong", kat:"sayur", maxHari:5,
+     simpan:["Simpan di tempat sejuk, teduh, dan berangin.","Jangan ditumpuk tinggi, dan jangan dicuci dulu.","Jangan simpan terlalu dingin karena bisa bikin kulitnya rusak."],
+     rusak:["Kulitnya keriput","Lembek dan ada bercak cokelat","Baunya busuk"],
+     tips:["Panen pas kulitnya mengilap dan masih muda.","Sisakan sedikit tangkainya.","Pisahin terong yang memar, olah duluan."],
+     olahan:[
+       {nama:"Terong kering", bahan:"Terong, garam",
+        langkah:["Iris tipis, taburi garam, diamkan 10 menit, peras airnya.","Jemur 2–3 hari di tempat bersih, ditutup kain kasa, sampai kering.","Simpan di toples kedap udara."]},
+       {nama:"Sambal terong", bahan:"Terong, cabai, bawang, garam",
+        langkah:["Bakar atau kukus terong sampai empuk, kupas kulitnya.","Ulek cabai, bawang, dan garam, tumis sebentar.","Campur terong, aduk rata.","Dinginin, simpan di kulkas dan habiskan dalam beberapa hari."]}
+     ]},
+    {id:"timun", nama:"Mentimun", kat:"sayur", maxHari:7,
+     simpan:["Simpan di tempat sejuk dan teduh, jangan dicuci dulu.","Jangan ditumpuk tinggi biar nggak memar.","Mau lebih lama? Simpan di kulkas bagian paling atas, jangan terlalu dingin."],
+     rusak:["Ujungnya lembek atau berair","Kulitnya keriput","Berlendir dan bau"],
+     tips:["Panen pas masih muda dan renyah.","Pisahin yang memar atau lembek, olah duluan."],
+     olahan:[
+       {nama:"Acar timun", bahan:"Mentimun, cuka, gula, garam",
+        langkah:["Cuci, iris, taburi garam, diamkan 10 menit, peras airnya.","Rebus cuka, gula, garam, dan sedikit air, dinginin.","Campur, masukin toples bersih.","Simpan di kulkas."]},
+       {nama:"Timun asin", bahan:"Mentimun, garam, air",
+        langkah:["Cuci timun bersih, masukin toples.","Tuang air garam (50 g garam per 1 liter air matang) sampai terendam semua.","Tutup, diamkan 3–5 hari di suhu ruang sampai asam.","Simpan di kulkas. Buang kalau berjamur, berlendir, atau bau busuk."]}
+     ]},
+    {id:"buncis", nama:"Buncis", kat:"sayur", maxHari:4,
+     simpan:["Jangan dicuci dulu, simpan di tempat sejuk dan teduh.","Taruh satu lapis atau di keranjang berlubang.","Mau lebih lama? Simpan di kulkas dalam wadah berlubang."],
+     rusak:["Polongnya keriput dan lembek","Ada bercak cokelat atau hitam","Berlendir dan bau"],
+     tips:["Petik pas polongnya masih muda, patah kalau ditekuk.","Petik pagi hari.","Polong yang mulai layu buruan diolah."],
+     olahan:[
+       {nama:"Buncis beku", bahan:"Buncis",
+        langkah:["Cuci, potong ujungnya.","Rebus sebentar sekitar 2–3 menit, angkat, rendam air dingin.","Tiriskan sampai kering.","Masukin wadah kedap udara, simpan di freezer."]},
+       {nama:"Acar buncis", bahan:"Buncis, cuka, gula, garam",
+        langkah:["Potong buncis, seduh air panas sebentar, tiriskan.","Rebus cuka, gula, garam, dan sedikit air, dinginin.","Campur, masukin toples bersih.","Simpan di kulkas."]}
+     ]},
+
+    /* ---------- TAMBAHAN: BUAH ---------- */
+    {id:"semangka", nama:"Semangka", kat:"buah", maxHari:7,
+     simpan:["Simpan utuh di tempat sejuk dan teduh, jangan kena hujan.","Jangan dibanting atau ditumpuk tinggi.","Kalau udah dipotong, tutup rapat, simpan di kulkas, habiskan dalam 2–3 hari.","Cuci kulit luarnya dulu sebelum dipotong, pakai pisau bersih.","Potongan semangka jangan dibiarkan di suhu ruang lebih dari 2 jam."],
+     rusak:["Kulitnya lembek atau retak","Dagingnya berair dan baunya asam","Ada jamur di kulit"],
+     tips:["Panen pas sulurnya udah mengering dan bunyinya agak nyaring kalau diketuk.","Pisahin buah yang retak, jual atau olah duluan."],
+     olahan:[
+       {nama:"Jus semangka", bahan:"Semangka, es batu",
+        langkah:["Kupas, buang bijinya.","Blender sampai halus.","Saring kalau mau lebih halus, sajikan dingin."]},
+       {nama:"Manisan kulit semangka", bahan:"Kulit putih semangka, gula, garam",
+        langkah:["Kupas kulit hijaunya, ambil bagian putih, potong dadu.","Rendam air garam 30 menit, bilas, tiriskan.","Rebus bareng gula dan sedikit air sampai bening dan meresap.","Dinginin, simpan di wadah tertutup di kulkas."]}
+     ]},
+    {id:"jeruk", nama:"Jeruk", kat:"buah", maxHari:14,
+     simpan:["Simpan di tempat sejuk, kering, dan berangin.","Susun satu lapis, jangan ditumpuk tinggi.","Jauhin dari buah yang udah busuk."],
+     rusak:["Kulitnya lembek dan berjamur putih atau hijau","Dagingnya berair dan baunya asam","Kulit keriput"],
+     tips:["Petik pakai gunting, sisakan sedikit tangkainya.","Pisahin buah yang lecet, jual atau olah duluan.","Jeruk yang berjamur satu bisa nular ke yang lain."],
+     olahan:[
+       {nama:"Sari jeruk", bahan:"Jeruk, gula, air",
+        langkah:["Belah dan peras jeruk, saring bijinya.","Tambah air dan gula secukupnya.","Sajikan dingin, habiskan hari itu juga."]},
+       {nama:"Selai jeruk", bahan:"Jeruk, gula",
+        langkah:["Kupas, ambil daging buahnya, buang bijinya.","Masak bareng gula pakai api kecil sambil diaduk.","Masak sampai kental.","Masukin botol bersih selagi panas, tutup rapat."]}
+     ]},
+    {id:"alpukat", nama:"Alpukat", kat:"buah", maxHari:6,
+     simpan:["Simpan di suhu ruang sampai matang.","Yang udah matang bisa ditahan di kulkas beberapa hari.","Mau cepat matang? Peram bareng pisang di wadah tertutup."],
+     rusak:["Kulitnya lunak banget dan ada bagian cekung","Dagingnya cokelat atau hitam","Baunya asam atau pahit"],
+     tips:["Panen pas buahnya tua, nanti diperam sampai matang.","Jangan sampai terbentur, gampang memar.","Daging yang udah dibelah dikasih air jeruk nipis biar nggak cepat cokelat."],
+     olahan:[
+       {nama:"Jus alpukat", bahan:"Alpukat, susu atau air, gula",
+        langkah:["Belah, ambil daging buahnya.","Blender bareng susu atau air dan gula.","Sajikan dingin."]},
+       {nama:"Alpukat beku", bahan:"Alpukat, air jeruk nipis",
+        langkah:["Ambil daging buah, haluskan.","Beri sedikit air jeruk nipis, aduk.","Masukin wadah kedap, jangan terlalu penuh.","Simpan di freezer, cairkan pelan-pelan di kulkas."]}
+     ]},
+    {id:"manggis", nama:"Manggis", kat:"buah", maxHari:7,
+     simpan:["Simpan di tempat sejuk dan teduh, jangan ditumpuk tinggi.","Jangan dikupas sampai mau dimakan.","Jangan lama-lama di kulkas, kulitnya bisa mengeras. Kalau ada pendingin yang bisa diatur, pakai sekitar 13°C."],
+     rusak:["Kulitnya keras banget dan susah dibuka","Isi dagingnya bening dan berair","Ada jamur atau baunya asam"],
+     tips:["Petik pas kulitnya mulai ungu kemerahan.","Jangan sampai terbentur atau lecet.","Manggis cepat mengeras kalau kena panas atau kering."],
+     olahan:[
+       {nama:"Manggis beku", bahan:"Daging buah manggis",
+        langkah:["Belah kulitnya, ambil daging buahnya.","Tata di nampan, bekuin dulu 1–2 jam.","Pindahin ke wadah kedap, simpan di freezer."]},
+       {nama:"Selai manggis", bahan:"Daging buah manggis, gula, air jeruk nipis",
+        langkah:["Ambil daging buah, buang bijinya, haluskan.","Masak bareng gula sambil diaduk terus.","Kasih air jeruk nipis, masak sampai kental.","Masukin botol bersih selagi panas."]}
+     ]},
+    {id:"jambubiji", nama:"Jambu biji", kat:"buah", maxHari:4,
+     simpan:["Simpan di tempat sejuk dan teduh.","Susun satu lapis, jangan ditumpuk.","Mau lebih lama? Simpan di kulkas dalam wadah berlubang."],
+     rusak:["Kulitnya lembek dan bercak hitam","Dagingnya berair","Baunya terlalu asam atau ada jamur"],
+     tips:["Petik pas kulitnya mulai kekuningan.","Jangan sampai terbentur, gampang memar.","Yang udah terlalu matang buruan diolah."],
+     olahan:[
+       {nama:"Jus jambu biji", bahan:"Jambu biji, air, gula",
+        langkah:["Cuci, potong, buang bagian yang rusak.","Blender bareng air dan gula.","Saring bijinya, sajikan dingin."]},
+       {nama:"Selai jambu biji", bahan:"Jambu biji, gula, air jeruk nipis",
+        langkah:["Potong, rebus sampai empuk, saring bijinya.","Masak bareng gula sambil diaduk terus.","Kasih air jeruk nipis, masak sampai kental.","Masukin botol bersih selagi panas."]}
+     ]},
+    {id:"melon", nama:"Melon", kat:"buah", maxHari:7,
+     simpan:["Simpan utuh di tempat sejuk dan teduh.","Jangan ditumpuk, taruh satu lapis.","Kalau udah dipotong, tutup rapat dan simpan di kulkas, habiskan dalam 2 hari."],
+     rusak:["Kulitnya lembek di satu sisi","Dagingnya berair dan baunya asam","Ada jamur"],
+     tips:["Panen pas aromanya mulai wangi dan sulurnya mengering.","Pisahin melon yang retak, jual atau olah duluan."],
+     olahan:[
+       {nama:"Jus melon", bahan:"Melon, air, gula",
+        langkah:["Kupas, buang biji.","Blender bareng air dan sedikit gula.","Sajikan dingin."]},
+       {nama:"Melon beku", bahan:"Melon",
+        langkah:["Kupas, buang biji, potong dadu.","Tata di nampan, bekuin dulu 1–2 jam.","Pindahin ke wadah kedap, simpan di freezer buat bahan es atau smoothie."]}
+     ]},
+    {id:"belimbing", nama:"Belimbing", kat:"buah", maxHari:5,
+     simpan:["Simpan di tempat sejuk dan teduh.","Susun satu lapis, jangan ditumpuk tinggi.","Mau lebih lama? Simpan di kulkas dalam wadah berlubang."],
+     rusak:["Tepinya menghitam","Kulitnya keriput dan lembek","Baunya asam"],
+     peringatan:["Punya penyakit ginjal? Jangan makan belimbing atau olahannya. Racunnya bisa menumpuk di badan dan berbahaya buat saraf."],
+     tips:["Petik pas warnanya kuning rata.","Jangan sampai lecet di sirip-siripnya.","Yang tepinya mulai cokelat buruan diolah."],
+     olahan:[
+       {nama:"Manisan belimbing", bahan:"Belimbing, gula, garam",
+        langkah:["Iris bintang, rendam air garam 10 menit, tiriskan.","Rebus bareng gula dan sedikit air sampai meresap.","Dinginin, simpan di wadah tertutup di kulkas."]},
+       {nama:"Belimbing kering", bahan:"Belimbing",
+        langkah:["Iris tipis berbentuk bintang.","Jemur 2–3 hari di tempat bersih, ditutup kain kasa, sampai kering dan lentur.","Simpan di wadah kedap."]}
+     ]},
+
+    /* ---------- TAMBAHAN: KEBUN ---------- */
+    {id:"lada", nama:"Lada", kat:"kebun", maxHari:180,
+     simpan:["Pastiin biji udah kering banget, warnanya hitam atau putih rata dan bunyinya gemerisik.","Simpan di karung atau wadah tertutup, di tempat kering dan berangin.","Jauhin dari bau yang menyengat karena lada gampang nyerap bau."],
+     rusak:["Ada jamurnya","Baunya apek dan pedasnya hilang","Ada serangga atau bubuk halus"],
+     tips:["Petik tandan yang udah ada buah mulai merah atau kuning.","Jemur di atas alas bersih, jangan langsung di tanah.","Sering dibalik biar keringnya rata."],
+     olahan:[
+       {nama:"Lada hitam", bahan:"Buah lada tua",
+        langkah:["Lepaskan buah dari tandan.","Jemur 3–5 hari di atas alas bersih sampai menghitam dan kering.","Tampi buat buang kotoran.","Simpan di wadah kedap udara."]},
+       {nama:"Lada putih", bahan:"Buah lada yang udah merah",
+        langkah:["Lepaskan buah, masukin karung, rendam di air bersih mengalir atau air yang sering diganti selama 7–10 hari.","Kupas kulitnya sampai bersih, cuci.","Jemur beberapa hari sampai kering dan putih.","Simpan di wadah kedap udara."]}
+     ]},
+    {id:"pala", nama:"Pala", kat:"kebun", maxHari:180,
+     simpan:["Pisahin biji dari daging buah, fuli (selaput merah) dipisah dari biji.","Jemur sampai kering banget.","Simpan di wadah tertutup, di tempat kering dan berangin."],
+     rusak:["Ada jamurnya","Baunya apek dan aromanya hilang","Ada lubang bekas serangga"],
+     tips:["Petik buah yang udah pecah dan kelihatan fuli merahnya.","Jemur fuli lebih singkat dari biji.","Biji kering kalau digoyang terdengar bunyi di dalam."],
+     peringatan:["Pala dalam jumlah banyak bisa bikin pusing dan mual. Pakai secukupnya buat bumbu."],
+     olahan:[
+       {nama:"Pala dan fuli kering", bahan:"Biji pala, fuli",
+        langkah:["Pisahin fuli dari biji dengan hati-hati.","Jemur fuli beberapa hari sampai kering dan lentur.","Jemur biji beberapa minggu sampai bunyi kalau digoyang.","Simpan di wadah kedap udara."]},
+       {nama:"Manisan pala", bahan:"Daging buah pala, gula, garam",
+        langkah:["Kupas dan iris daging buahnya, buang getahnya dengan air.","Rendam air garam 30 menit, bilas.","Rebus bareng gula dan sedikit air sampai meresap.","Dinginin, jemur sebentar atau simpan di wadah tertutup."]}
+     ]},
+    {id:"kemiri", nama:"Kemiri", kat:"kebun", maxHari:180,
+     simpan:["Jemur buah sampai kering, pecahkan cangkangnya.","Jemur lagi bijinya sampai kering.","Simpan di wadah tertutup, di tempat kering dan sejuk."],
+     rusak:["Ada jamurnya","Baunya tengik atau apek","Isinya keriput atau berlubang"],
+     tips:["Pilih buah yang jatuh sendiri, itu udah tua.","Pisahin biji yang rusak sebelum disimpan.","Simpan dalam cangkang kalau mau lebih awet."],
+     peringatan:["Kemiri mentah bisa bikin sakit perut. Jangan dimakan mentah, sangrai atau masak dulu."],
+     olahan:[
+       {nama:"Kemiri sangrai", bahan:"Kemiri",
+        langkah:["Kupas cangkangnya, pilih yang bagus.","Sangrai di wajan kering api kecil sambil diaduk sampai harum.","Dinginin, simpan di toples kedap udara."]},
+       {nama:"Bumbu halus kemiri", bahan:"Kemiri sangrai, bawang, garam",
+        langkah:["Haluskan kemiri sangrai bareng bawang dan garam.","Bagi jadi porsi kecil.","Masukin wadah kedap atau plastik, simpan di freezer."]}
+     ]},
+
+    /* ---------- TAMBAHAN: REMPAH ---------- */
+    {id:"lengkuas", nama:"Lengkuas", kat:"rempah", maxHari:30,
+     simpan:["Simpan rimpangnya di tempat kering, teduh, dan berangin.","Jangan dicuci sampai mau dipakai."],
+     rusak:["Lembek atau keriput","Ada jamurnya","Baunya busuk"],
+     tips:["Pisahin rimpang yang luka biar nggak nular.","Panen pas rimpangnya udah tua dan berserat."],
+     olahan:[
+       {nama:"Irisan lengkuas kering", bahan:"Lengkuas",
+        langkah:["Cuci bersih, iris tipis.","Jemur sampai kering dan gampang patah.","Simpan di toples kedap udara."]},
+       {nama:"Lengkuas parut beku", bahan:"Lengkuas",
+        langkah:["Cuci, kupas, parut.","Bagi jadi porsi kecil, bungkus atau masukin wadah.","Simpan di freezer."]}
+     ]},
+    {id:"kencur", nama:"Kencur", kat:"rempah", maxHari:30,
+     simpan:["Simpan rimpangnya di tempat kering, teduh, dan berangin.","Jangan dicuci sampai mau diolah."],
+     rusak:["Lunak atau keriput","Ada jamurnya","Baunya busuk"],
+     tips:["Panen pas daunnya mulai mengering.","Pisahin rimpang yang luka."],
+     olahan:[
+       {nama:"Kencur kering", bahan:"Kencur",
+        langkah:["Cuci bersih, iris tipis.","Jemur ditutup kain tipis sampai kering dan gampang patah.","Simpan di toples kedap udara."]},
+       {nama:"Beras kencur", bahan:"Kencur, beras, gula merah, jahe, air",
+        langkah:["Rendam beras 2 jam, tiriskan.","Haluskan bareng kencur dan sedikit air.","Rebus dengan air, gula merah, dan sedikit jahe sampai mendidih dan harum.","Saring, minum hangat atau simpan di kulkas."]}
+     ]}
+
+  ];
+
+  /* ===== CARA NAMBAH TANAMAN BARU =====
+     1. Cari tanda ]}  pada tanaman paling akhir di atas, tepat sebelum  ];
+     2. Tambahin koma setelah ]} itu.
+     3. Salin contoh di bawah (tanpa tanda //), ganti isinya, tempel setelah koma.
+        kat diisi salah satu: pangan, sayur, buah, kebun, rempah.
+        Baris  peringatan  boleh dihapus kalau nggak perlu.
+        Mau nambah nama lain biar gampang dicari? Isi di daftar aliasTambahan, atau tulis alias:["..."].
+
+     // {id:"contoh", nama:"Nama tanaman", kat:"buah", maxHari:10,
+     //  simpan:["Simpan di tempat teduh.","Jangan ditumpuk."],
+     //  rusak:["Kulitnya lembek","Baunya asam"],
+     //  tips:["Panen pas udah tua."],
+     //  peringatan:["Contoh peringatan."],
+     //  olahan:[
+     //    {nama:"Jus semangka", bahan:"Semangka",
+     //     langkah:["Kupas dan potong.","Blender.","Minum dingin."]}
+     //  ]}
+
+     Kartu di halaman bakal nambah sendiri, nggak perlu ubah bagian lain. */
+
+  /* ===== 3b. NAMA LAIN (buat bantuan pencarian) =====
+     Orang nyebut tanaman beda-beda tergantung daerah. Tambahin di sini
+     biar pencarian tetap ketemu. Boleh juga nulis  alias:["..."]  langsung di data tanaman. */
+  var aliasTambahan = {
+    padi:["gabah","beras","pari","sawah"],
+    jagung:["jagong","jagung manis"],
+    kedelai:["kedele","tempe","tahu"],
+    kacangtanah:["kacang","kacang suuk"],
+    kacanghijau:["kacang ijo","tauge","toge","kecambah"],
+    singkong:["ketela pohon","ketela","ubi kayu","tela"],
+    ubi:["ketela rambat","telo","ubi manis"],
+    cabai:["cabe","lombok","rawit","cabai rawit","cabai merah"],
+    bawangmerah:["brambang","bawang","bawang abang"],
+    tomat:["saus"],
+    pisang:["gedang","kepok","raja","ambon"],
+    mangga:["pelem","mempelam"],
+    nanas:["nenas","ananas"],
+    pepaya:["kates","gedang","papaya"],
+    durian:["duren"],
+    salak:["zalacca","salak pondoh"],
+    tebu:["gula","gula merah"],
+    kelapa:["krambil","nyiur","kopra"],
+    kakao:["coklat","cokelat","cacao"],
+    kopi:["kupi","coffee"],
+    cengkeh:["cengkih","kretek"],
+    temulawak:["temu lawak","koneng gede"],
+    jahe:["jae","jahi","jahe merah"],
+    kunyit:["kunir","kuning","turmeric"],
+    talas:["keladi","talas bogor","bentul"],
+    sorgum:["cantel","jagung cantel"],
+    kacangmerah:["kacang jogo","kidney"],
+    bawangputih:["bawang","bawang putih","bawang bodas"],
+    kubis:["kol","kobis","kubis putih"],
+    wortel:["carrot","wortel segar"],
+    sawi:["caisim","sawi hijau","pakcoy","pokcoy"],
+    bayam:["bayem","spinach"],
+    kacangpanjang:["gerlang","kacang lanjaran","kacang"],
+    terong:["terung","eggplant"],
+    timun:["ketimun","mentimun","timun suri"],
+    buncis:["kacang buncis","buncis"],
+    semangka:["semongko","watermelon"],
+    jeruk:["jeruk manis","jeruk siam","limau"],
+    alpukat:["avokad","apokat","avocado"],
+    manggis:["manggistan"],
+    jambubiji:["jambu","jambu klutuk","jambu batu"],
+    melon:["blewah"],
+    belimbing:["belimbing manis","starfruit"],
+    lada:["merica","sahang","pepper"],
+    pala:["nutmeg","fuli"],
+    kemiri:["miri","kemiri sunan"],
+    lengkuas:["laos","laja","galangal"],
+    kencur:["cikur","kencur"]
+  };
+
+
+  /* ===== 4. PENGATURAN ===== */
+  var kelompokDaftar = [
+    {id:"pangan", nama:"Pangan"},
+    {id:"sayur",  nama:"Sayur dan bumbu"},
+    {id:"buah",   nama:"Buah"},
+    {id:"kebun",  nama:"Kebun"},
+    {id:"rempah", nama:"Rempah"}
+  ];
+  var pilihanCepat = [
+    {nama:"Hari ini", mundur:0},
+    {nama:"Kemarin", mundur:1},
+    {nama:"3 hari lalu", mundur:3},
+    {nama:"Seminggu lalu", mundur:7},
+    {nama:"2 minggu lalu", mundur:14}
+  ];
+  var tabDaftar = [
+    {id:"simpan", nama:"Simpan"},
+    {id:"rusak",  nama:"Tanda rusak"},
+    {id:"olah",   nama:"Diolah jadi"},
+    {id:"tips",   nama:"Tips"}
+  ];
+
+  var KUNCI_SIMPAN = "selamatkanPanen";   // nama penyimpanan di HP
+  var HARI_MS = 24 * 60 * 60 * 1000;
+
+  /* ===== 5. ELEMEN DAN KEADAAN HALAMAN ===== */
+  var elCari   = document.getElementById("cari");
+  var elGrid   = document.getElementById("grid");
+  var elTgl    = document.getElementById("tanggal");
+  var elInfo   = document.getElementById("infoHari");
+  var elHasil  = document.getElementById("hasil");
+  var elLipatCari = document.getElementById("lipatCari");   // tombol buka/tutup langkah 1
+  var elIsiCari   = document.getElementById("isiCari");     // isi langkah 1 yang dibuka/ditutup
+
+  var terpilihId = komoditas[0].id;   // komoditas yang lagi dipilih
+  var grupTutup = {};                 // kelompok mana yang lagi ditutup (awalnya semua ditutup)
+  kelompokDaftar.forEach(function (g) { grupTutup[g.id] = true; });
+
+  /* ===== 6. FUNGSI BANTU ===== */
+
+  // --- Buka dan tutup ---
+  function aturLipat(tombol, isi, buka) {
+    tombol.setAttribute("aria-expanded", buka ? "true" : "false");
+    isi.classList.toggle("tutup", !buka);
+  }
+  function bukaTutup(tombol, isi) {          // dipencet: kalau kebuka jadi nutup, begitu sebaliknya
+    aturLipat(tombol, isi, tombol.getAttribute("aria-expanded") !== "true");
+  }
+
+  // --- Tanggal ---
+  function tanggalLokal(d) {            // Date -> "YYYY-MM-DD" (waktu setempat)
+    var b = ("0" + (d.getMonth() + 1)).slice(-2);
+    var t = ("0" + d.getDate()).slice(-2);
+    return d.getFullYear() + "-" + b + "-" + t;
+  }
+  function buatTanggal(teks) {          // "YYYY-MM-DD" -> Date jam 00:00 setempat
+    var p = teks.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function hariSejak(teks) {            // jumlah hari dari tanggal itu sampai hari ini
+    if (teks.split("-").length !== 3) return 0;
+    var n = new Date();
+    var hariIni = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    var selisih = Math.round((hariIni - buatTanggal(teks)) / HARI_MS);
+    return selisih < 0 ? 0 : selisih;
+  }
+  function mundurHari(n) {              // tanggal n hari lalu
+    var d = new Date();
+    d.setDate(d.getDate() - n);
+    return tanggalLokal(d);
+  }
+
+  // --- Penyimpanan (aman kalau nggak tersedia) ---
+  function simpanPilihan() {
+    try {
+      localStorage.setItem(KUNCI_SIMPAN, JSON.stringify({id: terpilihId, tgl: elTgl.value}));
+    } catch (e) {}
+  }
+  function bacaPilihan() {
+    try {
+      return JSON.parse(localStorage.getItem(KUNCI_SIMPAN)) || {};
+    } catch (e) { return {}; }
+  }
+
+  // --- Teks ---
+  function lamaSimpan(n) {              // 180 -> "6 bulan", 5 -> "5 hari"
+    if (n >= 30) return Math.round(n / 30) + " bulan";
+    return n + " hari";
+  }
+  function teksTahan(k) {               // tulisan kecil di kartu
+    if (k.maxHari <= 2) return "Cepat rusak, ±" + k.maxHari + " hari";
+    return "Tahan ±" + lamaSimpan(k.maxHari);
+  }
+  function cariKomoditas(id) {
+    return komoditas.filter(function (x) { return x.id === id; })[0];
+  }
+
+  /* Nentuin status dari umur panen.
+     Kuning muncul pas sisa harinya tinggal sepertiga terakhir (minimal 1 hari). */
+  function tentukanStatus(k, hari) {
+    var sisa = k.maxHari - hari;
+    var ambang = Math.max(1, Math.ceil(k.maxHari * 0.3));
+    var batas = "Batas simpannya kira-kira " + lamaSimpan(k.maxHari) + ".";
+    var umur = hari === 0 ? "Baru dipanen hari ini." : "Udah " + hari + " hari sejak panen.";
+
+    if (hari >= k.maxHari * 2) {
+      return {kelas:"bad", sisa:sisa, judul:"Udah lama banget",
+              ket:umur + " " + batas + " Cek dulu ya. Kalau berjamur atau bau, jangan dimakan dan jangan dijual."};
+    }
+    if (sisa <= 0) {
+      return {kelas:"bad", sisa:sisa, judul:"Udah lewat batas simpan",
+              ket:umur + " " + batas + " Yang masih bagus buruan diolah, yang rusak buang aja."};
+    }
+    if (sisa <= ambang) {
+      return {kelas:"warn", sisa:sisa, judul:"Buruan dijual atau diolah",
+              ket:umur + " " + batas + " Waktunya tinggal sedikit."};
+    }
+    return {kelas:"ok", sisa:sisa, judul:"Masih segar",
+            ket:umur + " " + batas + " Tetap cek tanda rusaknya ya."};
+  }
+
+  // --- Menyusun tampilan ---
+  function tambah(induk, tag, teks) {
+    var e = document.createElement(tag);
+    e.textContent = teks;
+    induk.appendChild(e);
+    return e;
+  }
+  function daftarIkon(induk, isi, jenis) {   // daftar dengan penanda belah ketupat (jenis: ok, rusak, tips)
+    var ul = document.createElement("ul");
+    ul.className = "daftar " + jenis;
+    isi.forEach(function (x) { tambah(ul, "li", x); });
+    induk.appendChild(ul);
+  }
+  function kartuOlahan(induk, o) {          // satu kotak olahan + langkah bisa dicentang
+    var kotak = document.createElement("div");
+    kotak.className = "olahan";
+    tambah(kotak, "h4", o.nama);
+    var badan = document.createElement("div");
+    badan.className = "badan";
+    var bahan = document.createElement("div");
+    bahan.className = "bahan";
+    o.bahan.split(", ").forEach(function (b) { tambah(bahan, "span", b); });
+    badan.appendChild(bahan);
+    var ol = document.createElement("ol");
+    ol.className = "langkah";
+    o.langkah.forEach(function (l) {
+      tambah(ol, "li", l);
+    });
+    badan.appendChild(ol);
+    kotak.appendChild(badan);
+    induk.appendChild(kotak);
+  }
+
+  /* ===== 7. PILIHAN KOMODITAS (cari, kelompok, kartu) ===== */
+
+  // --- 7a. Bantuan pencarian ---
+  function normal(s) {                    // huruf kecil, tanda baca jadi spasi
+    return String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function jarak(a, b) {                  // seberapa beda dua kata (buat salah ketik)
+    var m = a.length, n = b.length, i, j;
+    if (!m) return n;
+    if (!n) return m;
+    var prev = [], cur;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur = [i];
+      for (j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function bangunIndeks() {               // siapkan bahan pencarian sekali di awal
+    komoditas.forEach(function (k) {
+      k.alias = (k.alias || []).concat(aliasTambahan[k.id] || []);
+      k._nama = normal(k.nama);
+      k._alias = k.alias.map(normal);
+      k._olah = k.olahan.map(function (o) { return normal(o.nama); });
+      k._kata = [].concat(k._nama.split(" "), k._alias.join(" ").split(" "))
+                  .filter(function (w) { return w.length >= 3; });
+    });
+  }
+  function nilai(k, kata) {               // seberapa cocok satu kata (0 = nggak cocok)
+    var i;
+    if (k._nama.indexOf(kata) === 0) return {skor: 4, alasan: ""};
+    if (k._nama.indexOf(kata) !== -1) return {skor: 3, alasan: ""};
+    for (i = 0; i < k._alias.length; i++) {
+      if (k._alias[i].indexOf(kata) !== -1) return {skor: 2, alasan: "Nama lain: " + k.alias[i]};
+    }
+    for (i = 0; i < k._olah.length; i++) {
+      if (k._olah[i].indexOf(kata) !== -1) return {skor: 1, alasan: "Olahan: " + k.olahan[i].nama};
+    }
+    return {skor: 0, alasan: ""};
+  }
+  function nilaiKalimat(k, t) {           // satu kalimat: utuh dulu, kalau nggak ya kata per kata
+    var n = nilai(k, t);
+    if (n.skor) return n;
+    var kata = t.split(" ");
+    if (kata.length < 2) return n;
+    var terendah = null;
+    for (var i = 0; i < kata.length; i++) {
+      var x = nilai(k, kata[i]);
+      if (!x.skor) return {skor: 0, alasan: ""};
+      if (!terendah || x.skor < terendah.skor) terendah = x;
+    }
+    return terendah;
+  }
+  function mirip(k, kata) {               // salah ketik satu-dua huruf
+    if (kata.length < 3) return false;
+    var batas = kata.length >= 6 ? 2 : 1;
+    return k._kata.some(function (w) {
+      return Math.abs(w.length - kata.length) <= batas && jarak(w, kata) <= batas;
+    });
+  }
+  function cariHasil(q) {
+    var t = normal(q), daftar = [];
+    komoditas.forEach(function (k) {
+      var n = nilaiKalimat(k, t);
+      if (n.skor) daftar.push({k: k, alasan: n.alasan, skor: n.skor});
+    });
+    if (daftar.length) {
+      daftar.sort(function (a, b) { return b.skor - a.skor; });
+      return {daftar: daftar, jenis: "langsung"};
+    }
+    komoditas.forEach(function (k) {
+      if (t.split(" ").some(function (w) { return mirip(k, w); })) daftar.push({k: k, alasan: "", skor: 0});
+    });
+    return {daftar: daftar, jenis: daftar.length ? "mirip" : "kosong"};
+  }
+
+  // --- 7b. Kartu dan kelompok ---
+  function buatKartu(k, alasan) {
+    var lb = document.createElement("label");
+    lb.className = "kartu";
+    var rd = document.createElement("input");
+    rd.type = "radio";
+    rd.name = "komoditas";
+    rd.value = k.id;
+    rd.checked = (k.id === terpilihId);
+    rd.addEventListener("change", function () {
+      terpilihId = k.id;
+      simpanPilihan();
+      perbaruiDipilih();
+    });
+    // Dipencet pakai jari atau mouse: pilihan langsung nutup. Lewat keyboard (detail = 0) tetap kebuka.
+    lb.addEventListener("click", function (e) {
+      if (e.detail > 0) aturLipat(elLipatCari, elIsiCari, false);
+    });
+    var isi = document.createElement("span");
+    isi.className = "isi";
+    tambah(isi, "span", k.nama).className = "nm";
+    tambah(isi, "span", teksTahan(k)).className = "tahan" + (k.maxHari <= 2 ? " cepat" : "");
+    if (alasan) tambah(isi, "span", alasan).className = "alasan";
+    lb.appendChild(rd);
+    lb.appendChild(isi);
+    return lb;
+  }
+
+  function buatGrup(g, isi) {              // satu kelompok yang bisa dibuka dan ditutup
+    var kel = document.createElement("div");
+    kel.className = "kelompok";
+    var idIsi = "isi-" + g.id;
+
+    var h = document.createElement("h3");
+    h.className = "grupJudul";
+    var tb = document.createElement("button");
+    tb.type = "button";
+    tb.className = "grupTombol";
+    tb.setAttribute("aria-controls", idIsi);
+    tambah(tb, "span", g.nama);
+    tambah(tb, "span", String(isi.length)).className = "gjumlah";
+    var panah = tambah(tb, "span", "");
+    panah.className = "panah";
+    panah.setAttribute("aria-hidden", "true");
+    h.appendChild(tb);
+    kel.appendChild(h);
+
+    var lipat = document.createElement("div");
+    lipat.className = "lipat";
+    lipat.id = idIsi;
+    var dalam = document.createElement("div");
+    dalam.className = "dalam";
+    var grid = document.createElement("div");
+    grid.className = "grid";
+    isi.forEach(function (k) { grid.appendChild(buatKartu(k, "")); });
+    dalam.appendChild(grid);
+    lipat.appendChild(dalam);
+    kel.appendChild(lipat);
+
+    aturLipat(tb, lipat, !grupTutup[g.id]);
+    tb.addEventListener("click", function () {
+      bukaTutup(tb, lipat);
+      grupTutup[g.id] = tb.getAttribute("aria-expanded") !== "true";
+    });
+    return kel;
+  }
+
+  function hapusCari() {
+    elCari.value = "";
+    gambarKartu();
+    elCari.focus();
+  }
+
+  function gambarKartu() {
+    var q = elCari.value;
+    var info = document.getElementById("bantuan");
+    info.textContent = "";
+    elGrid.textContent = "";
+
+    // Belum ngetik apa-apa: tampil semua, dikelompokkan
+    if (!normal(q)) {
+      kelompokDaftar.forEach(function (g) {
+        var isi = komoditas.filter(function (k) { return k.kat === g.id; });
+        if (isi.length) elGrid.appendChild(buatGrup(g, isi));
+      });
+      tambah(info, "span", "Cari pakai nama biasa, nama daerah, atau hasil olahan. Contoh: lombok, ketela, tempe, keripik, selai.");
+      return;
+    }
+
+    var h = cariHasil(q);
+    var grid = document.createElement("div");
+    grid.className = "grid";
+    h.daftar.forEach(function (x) { grid.appendChild(buatKartu(x.k, x.alasan)); });
+    elGrid.appendChild(grid);
+
+    if (h.jenis === "langsung") {
+      tambah(info, "span", "Ketemu " + h.daftar.length + " hasil buat “" + q.trim() + "”. Tekan Enter buat milih yang paling atas.");
+    } else if (h.jenis === "mirip") {
+      tambah(info, "span", "Nggak ada yang persis sama. Mungkin maksudmu salah satu ini?");
+    } else {
+      tambah(info, "span", "Nggak ketemu buat “" + q.trim() + "”. Coba kata yang lebih pendek, atau nama lain, misalnya “lombok” buat cabai dan “ketela” buat singkong.");
+      var b = tambah(info, "button", "Hapus pencarian");
+      b.type = "button";
+      b.className = "linkTombol";
+      b.addEventListener("click", hapusCari);
+    }
+  }
+
+  function perbaruiDipilih() {            // tulisan "Yang kamu pilih" di langkah 2 dan di judul langkah 1
+    var k = cariKomoditas(terpilihId);
+    var el = document.getElementById("dipilih");
+    el.textContent = "";
+    el.appendChild(document.createTextNode("Yang kamu pilih: "));
+    tambah(el, "strong", k.nama);
+    document.getElementById("ringkas").textContent = "Dipilih: " + k.nama + ". Pencet buat ganti.";
+  }
+
+  // Esc = hapus pencarian, Enter = pilih hasil paling atas lalu nutup
+  elCari.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { hapusCari(); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      if (!normal(elCari.value)) return;
+      var r = elGrid.querySelector("input");
+      if (r) {
+        r.checked = true;
+        r.dispatchEvent(new Event("change"));
+        aturLipat(elLipatCari, elIsiCari, false);
+      }
+    }
+  });
+
+  // Judul langkah 1: dipencet nutup, dipencet lagi kebuka
+  elLipatCari.addEventListener("click", function () {
+    bukaTutup(elLipatCari, elIsiCari);
+    if (elLipatCari.getAttribute("aria-expanded") === "true") elCari.focus({preventScroll: true});
+  });
+
+  /* ===== 8. TANGGAL PANEN (tombol cepat + keterangan) ===== */
+  function gambarCepat() {
+    var wadah = document.getElementById("cepat");
+    pilihanCepat.forEach(function (p) {
+      var b = tambah(wadah, "button", p.nama);
+      b.type = "button";
+      b.className = "chip";
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () {
+        elTgl.value = mundurHari(p.mundur);
+        perbaruiInfo();
+      });
+    });
+  }
+  function tandaiCepat() {                // tombol yang tanggalnya sama jadi menyala
+    var tombol = document.querySelectorAll("#cepat .chip");
+    pilihanCepat.forEach(function (p, i) {
+      tombol[i].setAttribute("aria-pressed", elTgl.value === mundurHari(p.mundur) ? "true" : "false");
+    });
+  }
+  function perbaruiInfo() {
+    tandaiCepat();
+    if (!elTgl.value) { elInfo.textContent = ""; return; }
+    var hari = hariSejak(elTgl.value);
+    var nama = buatTanggal(elTgl.value).toLocaleDateString("id-ID",
+               {weekday:"long", day:"numeric", month:"long"});
+    elInfo.textContent = hari === 0 ? "Dipanen hari ini (" + nama + ")."
+                                    : "Dipanen " + nama + ", " + hari + " hari lalu.";
+  }
+
+  /* ===== 9. TAB HASIL ===== */
+  function pilihTab(urutan, fokus) {
+    var tombol = document.querySelectorAll("#tabs .tab");
+    var panel = document.querySelectorAll("#panel [role=tabpanel]");
+    for (var i = 0; i < tombol.length; i++) {
+      var aktif = (i === urutan);
+      tombol[i].setAttribute("aria-selected", aktif ? "true" : "false");
+      tombol[i].tabIndex = aktif ? 0 : -1;
+      panel[i].hidden = !aktif;
+    }
+    if (fokus) tombol[urutan].focus();
+  }
+
+  function bangunTab(k) {
+    var tabs = document.getElementById("tabs");
+    var panel = document.getElementById("panel");
+    tabs.textContent = "";
+    panel.textContent = "";
+
+    var isiPanel = {
+      simpan: function (p) { tambah(p, "h3", "Cara nyimpannya"); daftarIkon(p, k.simpan, "ok"); },
+      rusak:  function (p) { tambah(p, "h3", "Kalau udah begini, berarti mulai rusak"); daftarIkon(p, k.rusak, "rusak"); },
+      olah:   function (p) {
+        tambah(p, "h3", "Diolah jadi apa ya? (biar lebih awet dan laku)");
+        k.olahan.forEach(function (o) { kartuOlahan(p, o); });
+      },
+      tips:   function (p) { tambah(p, "h3", "Biar nggak rugi"); daftarIkon(p, k.tips, "tips"); }
+    };
+
+    tabDaftar.forEach(function (t, i) {
+      var b = tambah(tabs, "button", t.nama);
+      b.type = "button";
+      b.className = "tab";
+      b.id = "tab-" + t.id;
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-controls", "panel-" + t.id);
+
+      var p = document.createElement("div");
+      p.id = "panel-" + t.id;
+      p.setAttribute("role", "tabpanel");
+      p.setAttribute("aria-labelledby", b.id);
+      isiPanel[t.id](p);
+      panel.appendChild(p);
+
+      b.addEventListener("click", function () { pilihTab(i, false); });
+    });
+
+    // Geser antar tab pakai tombol panah
+    tabs.onkeydown = function (e) {
+      var sekarang = Array.prototype.indexOf.call(tabs.children, document.activeElement);
+      if (sekarang < 0) return;
+      var n = tabDaftar.length, tujuan = -1;
+      if (e.key === "ArrowRight") tujuan = (sekarang + 1) % n;
+      else if (e.key === "ArrowLeft") tujuan = (sekarang - 1 + n) % n;
+      else if (e.key === "Home") tujuan = 0;
+      else if (e.key === "End") tujuan = n - 1;
+      if (tujuan >= 0) { e.preventDefault(); pilihTab(tujuan, true); }
+    };
+    pilihTab(0, false);
+  }
+
+  /* ===== 10. TAMPILAN STATUS ===== */
+  function gambarStatus(k, hari, s) {
+    var st = document.getElementById("status");
+    st.className = "status " + s.kelas;
+    st.textContent = "";
+
+    var kepala = document.createElement("div");
+    kepala.className = "kepalaStatus";
+    tambah(kepala, "div", k.nama).className = "nama";
+    tambah(kepala, "div", s.judul).className = "cap";
+    st.appendChild(kepala);
+
+    // Penggaris hari: makin penuh, makin dekat ke batas simpan
+    var meter = document.createElement("div");
+    meter.className = "penggaris";
+    meter.setAttribute("aria-hidden", "true");
+    var batang = document.createElement("span");
+    meter.appendChild(batang);
+    st.appendChild(meter);
+
+    var skala = document.createElement("div");
+    skala.className = "skala";
+    skala.setAttribute("aria-hidden", "true");
+    tambah(skala, "span", "Panen");
+    tambah(skala, "span", "Batas simpan");
+    st.appendChild(skala);
+
+    var hitung = document.createElement("div");
+    hitung.className = "hitung";
+    if (s.sisa > 0) {
+      tambah(hitung, "b", String(s.sisa));
+      tambah(hitung, "span", "hari lagi sebelum lewat batas");
+    } else if (s.sisa === 0) {
+      tambah(hitung, "b", "0");
+      tambah(hitung, "span", "hari lagi, hari ini batas terakhir");
+    } else {
+      tambah(hitung, "b", String(-s.sisa));
+      tambah(hitung, "span", "hari udah lewat dari batas");
+    }
+    st.appendChild(hitung);
+    tambah(st, "small", s.ket);
+
+    // Penggaris diisi pelan-pelan biar kelihatan geraknya
+    var persen = Math.min(100, Math.round(hari / k.maxHari * 100));
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { batang.style.width = persen + "%"; });
+    });
+  }
+
+  function gambarPeringatan(k) {
+    var kotak = document.getElementById("peringatanBox");
+    kotak.textContent = "";
+    if (!k.peringatan || !k.peringatan.length) return;
+    var p = document.createElement("div");
+    p.className = "peringatan";
+    tambah(p, "strong", "Hati-hati ya");
+    k.peringatan.forEach(function (x) { tambah(p, "p", x); });
+    kotak.appendChild(p);
+  }
+
+  /* ===== 11. TOMBOL "LIHAT CARANYA" ===== */
+  document.getElementById("lihat").addEventListener("click", function () {
+    var k = cariKomoditas(terpilihId);
+    if (!elTgl.value) elTgl.value = tanggalLokal(new Date());
+    var hari = hariSejak(elTgl.value);
+    simpanPilihan();
+    perbaruiInfo();
+
+    var s = tentukanStatus(k, hari);
+    gambarStatus(k, hari, s);
+    gambarPeringatan(k);
+    bangunTab(k);
+
+    document.getElementById("catatan").textContent =
+      "Ini kira-kira aja ya, lama simpan bisa beda tergantung cuaca dan kondisi panen. " +
+      "Pakai alat dan wadah yang bersih.";
+
+    // Tampilkan hasil, pindahin fokus, dan gulir ke sana
+    elHasil.hidden = false;
+    var kurangGerak = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    elHasil.focus({preventScroll: true});
+    elHasil.scrollIntoView({behavior: kurangGerak ? "auto" : "smooth"});
+  });
+
+  /* ===== 12. NILAI AWAL (inget pilihan terakhir) ===== */
+  var hariIniTeks = tanggalLokal(new Date());
+  elTgl.max = hariIniTeks;
+  document.getElementById("lencana").textContent = "Ada panduan buat " + komoditas.length + " jenis panen";
+
+  var tersimpan = bacaPilihan();
+  var punyaPilihan = !!(tersimpan.id && cariKomoditas(tersimpan.id));
+  if (punyaPilihan) terpilihId = tersimpan.id;
+  elTgl.value = (tersimpan.tgl && tersimpan.tgl <= hariIniTeks) ? tersimpan.tgl : hariIniTeks;
+
+  elCari.addEventListener("input", gambarKartu);
+  elTgl.addEventListener("input", perbaruiInfo);
+
+  bangunIndeks();
+  gambarKartu();
+  perbaruiDipilih();
+  gambarCepat();
+  perbaruiInfo();
+  // Kalau udah pernah milih, langkah 1 mulai dari kondisi nutup biar layar nggak panjang
+  if (punyaPilihan) aturLipat(elLipatCari, elIsiCari, false);
+</script>
+</body>
+</html>
